@@ -349,7 +349,7 @@ export const Appointments = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Appointments</div>
+          <h1 className="page-title">Appointments</h1>
           <div className="text-[12px] text-slate-500 mt-0.5">Upcoming bookings and scheduling</div>
         </div>
         <button

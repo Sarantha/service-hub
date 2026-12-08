@@ -500,7 +500,7 @@ export const Inventory = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Inventory</div>
+          <h1 className="page-title">Inventory</h1>
           <div className="text-[12px] text-slate-500 mt-0.5">Spare parts, consumables, and stock levels</div>
         </div>
         <div className="flex flex-wrap gap-2">

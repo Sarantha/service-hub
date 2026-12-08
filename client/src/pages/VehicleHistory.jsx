@@ -62,7 +62,7 @@ export const VehicleHistory = () => {
   return (
     <div className="space-y-[18px]">
       <div>
-        <div className="text-[17px] font-semibold text-slate-800">Vehicle History</div>
+        <h1 className="page-title">Vehicle History</h1>
         <div className="text-[12px] text-slate-500 mt-0.5">Look up any vehicle's full service history and download it as a PDF</div>
       </div>
 

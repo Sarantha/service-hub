@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import {
   IconDeviceFloppy, IconBuilding, IconUsers,
   IconBell, IconReceipt, IconPlus, IconCheck, IconCalendarEvent,
-  IconCopy, IconShieldLock, IconTrash, IconRotate,
+  IconCopy, IconShieldLock, IconTrash, IconRotate, IconPhoto, IconUpload,
 } from '@tabler/icons-react'
 import TextInput from '../components/TextInput'
 import SelectBox from '../components/SelectBox'
@@ -247,6 +247,51 @@ const AddBranchModal = ({ isOpen, onClose, onSave, saving }) => {
   )
 }
 
+// ── Invoice logo ──────────────────────────────────────────────────────────────
+// The logo is stored on Settings as a data URL and embedded in the invoice PDF
+// (which only supports PNG/JPEG). Images are scaled down in the browser first
+// so the stored copy stays small; the PDF prints it at most ~150×44 pt.
+const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp'
+const LOGO_MAX_PX = { w: 900, h: 300 }
+const LOGO_MAX_DATA_URL_LENGTH = Math.ceil((500 * 1024 * 4) / 3)
+
+const loadImage = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file)
+  const img = new Image()
+  img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as an image.')) }
+  img.src = url
+})
+
+const prepareLogo = async (file) => {
+  if (!LOGO_ACCEPT.split(',').includes(file.type)) {
+    throw new Error('Please choose a PNG, JPEG or WebP image.')
+  }
+  const img = await loadImage(file)
+  const scale = Math.min(1, LOGO_MAX_PX.w / img.naturalWidth, LOGO_MAX_PX.h / img.naturalHeight)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+
+  // PNG keeps transparency; fall back to JPEG (on white) if it is too large.
+  let dataUrl = canvas.toDataURL('image/png')
+  if (dataUrl.length > LOGO_MAX_DATA_URL_LENGTH) {
+    const flat = document.createElement('canvas')
+    flat.width = canvas.width
+    flat.height = canvas.height
+    const ctx = flat.getContext('2d')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, flat.width, flat.height)
+    ctx.drawImage(canvas, 0, 0)
+    dataUrl = flat.toDataURL('image/jpeg', 0.9)
+  }
+  if (dataUrl.length > LOGO_MAX_DATA_URL_LENGTH) {
+    throw new Error('This image is too large. Please use a simpler or smaller logo.')
+  }
+  return dataUrl
+}
+
 // ── Section Card wrapper ──────────────────────────────────────────────────────
 const Section = ({ icon: Icon, title, children, action }) => (
   <div className="bg-white border border-slate-100 rounded-lg p-4">
@@ -289,6 +334,10 @@ export const Settings = () => {
   const [station, setStation] = useState({ stationName: '', phone: '', vatRegistrationNumber: '', address: '' })
   const [stationSaving, setStationSaving] = useState(false)
   const setS = (k) => (e) => setStation((s) => ({ ...s, [k]: e.target.value }))
+
+  // ── Invoice Logo ──────────────────────────────────────────────────────────
+  const [invoiceLogo, setInvoiceLogo] = useState('')
+  const [logoSaving, setLogoSaving] = useState(false)
 
   // ── Booking Settings ──────────────────────────────────────────────────────
   const [maxBookingsPerDay, setMaxBookingsPerDay] = useState('')
@@ -430,6 +479,7 @@ export const Settings = () => {
           vatRegistrationNumber: data.vatRegistrationNumber || '',
           address: data.address || ''
         })
+        setInvoiceLogo(data.invoiceLogo || '')
         if (data.maxBookingsPerDay !== undefined) setMaxBookingsPerDay(String(data.maxBookingsPerDay))
         setBilling({
           vatRatePercentage: String(data.vatRatePercentage ?? 18),
@@ -458,6 +508,34 @@ export const Settings = () => {
     } finally {
       setStationSaving(false)
     }
+  }
+
+  const saveInvoiceLogo = async (nextLogo, successMessage) => {
+    if (!settingsLoaded) return
+    setLogoSaving(true)
+    try {
+      await updateSettings({ invoiceLogo: nextLogo })
+      setInvoiceLogo(nextLogo)
+      toastSuccess(successMessage, 'Settings Saved')
+    } catch (err) {
+      toastError(err.message || 'Failed to update the invoice logo.')
+    } finally {
+      setLogoSaving(false)
+    }
+  }
+
+  const handleLogoFile = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // allow re-selecting the same file
+    if (!file) return
+    let dataUrl
+    try {
+      dataUrl = await prepareLogo(file)
+    } catch (err) {
+      toastError(err.message)
+      return
+    }
+    await saveInvoiceLogo(dataUrl, 'Invoice logo uploaded.')
   }
 
   const saveBookingSettings = async () => {
@@ -503,7 +581,7 @@ export const Settings = () => {
     <div className="space-y-[18px]">
       {/* Page Header */}
       <div>
-        <div className="text-[17px] font-semibold text-slate-800">Settings</div>
+        <h1 className="page-title">Settings</h1>
         <div className="text-[12px] text-slate-500 mt-0.5">System configuration and administration</div>
       </div>
 
@@ -665,6 +743,50 @@ export const Settings = () => {
             <TextInput label="Invoice Prefix" id="bill-prefix" placeholder="e.g. INV-" value={billing.invoicePrefix} onChange={setB('invoicePrefix')} disabled={!settingsLoaded} />
             <div className="md:col-span-2">
               <TextArea label="Invoice Footer Note" id="bill-footer" value={billing.invoiceFooterNote} onChange={setB('invoiceFooterNote')} rows={2} disabled={!settingsLoaded} />
+            </div>
+          </div>
+        </Section>
+
+        {/* ── Invoice Logo ────────────────────────────────────────────────── */}
+        <Section icon={IconPhoto} title="Invoice Logo">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="h-[88px] w-full sm:w-[240px] shrink-0 flex items-center justify-center rounded-md border border-dashed border-slate-200 bg-slate-50 p-2">
+              {invoiceLogo ? (
+                <img src={invoiceLogo} alt="Invoice logo" className="max-h-full max-w-full object-contain" />
+              ) : (
+                <span className="text-[12px] text-slate-400">No logo uploaded</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-[12px] text-slate-500">
+                Printed at the top-left of every invoice. PNG, JPEG or WebP; a wide logo on a transparent background works best.
+              </p>
+              <div className="flex gap-2">
+                <label
+                  htmlFor="settings-invoice-logo-input"
+                  className={`h-[28px] px-3 inline-flex items-center gap-1 bg-white text-slate-600 text-xs font-semibold border border-slate-200 rounded-md transition-all ${!settingsLoaded || logoSaving ? 'opacity-50 pointer-events-none' : 'cursor-pointer hover:border-brandBlue hover:text-brandBlue'}`}
+                >
+                  <IconUpload size={11} /> {logoSaving ? 'Saving…' : invoiceLogo ? 'Replace' : 'Upload'}
+                </label>
+                <input
+                  id="settings-invoice-logo-input"
+                  type="file"
+                  accept={LOGO_ACCEPT}
+                  className="hidden"
+                  onChange={handleLogoFile}
+                  disabled={!settingsLoaded || logoSaving}
+                />
+                {invoiceLogo && (
+                  <button
+                    id="settings-remove-invoice-logo-btn"
+                    className="h-[28px] px-3 inline-flex items-center gap-1 bg-white text-slate-600 text-xs font-semibold border border-slate-200 rounded-md hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-all disabled:opacity-50"
+                    onClick={() => saveInvoiceLogo('', 'Invoice logo removed.')}
+                    disabled={!settingsLoaded || logoSaving}
+                  >
+                    <IconTrash size={11} /> Remove
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </Section>
