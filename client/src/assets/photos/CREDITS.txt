@@ -1,0 +1,20 @@
+# Photo credits
+
+All photos are from Unsplash and used under the Unsplash License
+(free for commercial use, no attribution required — credited here as good practice).
+Files were resized and converted to WebP via the Unsplash image CDN.
+
+| File | Source |
+| --- | --- |
+| hero-workshop-960.webp, hero-workshop-1920.webp | https://unsplash.com/photos/black-cars-in-auto-repair-shop-JrC5BK-kWYE |
+| cta-garage-960.webp, cta-garage-1600.webp | https://unsplash.com/photos/sports-car-in-automotive-repair-shop-6mcF4AHqqSw |
+| login-mechanic.webp | https://unsplash.com/photos/mechanic-working-on-car-engine-UZUzvJEvKnI |
+| history-service.webp | https://unsplash.com/photos/mechanic-using-a-wrench-on-a-car-engine-9gB7APNSquE |
+| module-dashboard.webp | https://unsplash.com/photos/car-repair-shop-with-hydraulic-lifts-kEOhAXRX4zg |
+| module-jobcards.webp | https://unsplash.com/photos/a-man-is-working-on-a-cars-engine-s4d_ESS0ylA |
+| module-inventory.webp | https://unsplash.com/photos/gray-and-black-engine-xe-e69j6-Ds |
+| module-billing.webp | https://unsplash.com/photos/closeup-photo-of-black-analog-speedometer-gts_Eh4g1lk |
+| module-portal.webp | https://unsplash.com/photos/mechanic-working-on-a-car-engine-in-a-workshop-XP8o9_Arwqg |
+
+To use the station's own photos, replace a file with one of the same name
+(WebP, similar dimensions) — no code changes needed.

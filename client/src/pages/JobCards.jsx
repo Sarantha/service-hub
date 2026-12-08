@@ -145,7 +145,7 @@ export const JobCards = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Job Cards</div>
+          <h1 className="page-title">Job Cards</h1>
           <div className="text-[12px] text-slate-500 mt-0.5">Track and manage all service work orders</div>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -306,7 +306,7 @@ export const Reports = () => {
       {/* Page Header with Date Range selector */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Reports &amp; Analytics</div>
+          <h1 className="page-title">Reports &amp; Analytics</h1>
           <div className="text-[12px] text-slate-500 mt-0.5">Generate and export business reports</div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

@@ -1,22 +1,30 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
+import { MotionProvider } from './components/motion'
 import MainLayout from './components/MainLayout'
-import Landing from './pages/Landing'
-import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
-import JobCards from './pages/JobCards'
-import JobCardNew from './pages/JobCardNew'
-import JobCardDetails from './pages/JobCardDetails'
-import Appointments from './pages/Appointments'
-import Customers from './pages/Customers'
-import Billing from './pages/Billing'
-import Reports from './pages/Reports'
-import Inventory from './pages/Inventory'
-import Settings from './pages/Settings'
-import Portal from './pages/Portal'
-import VehicleHistory from './pages/VehicleHistory'
+
+// Every page is its own chunk: a customer opening the landing page or their
+// portal link never downloads the staff console (charts, forms, tables).
+const Landing        = lazy(() => import('./pages/Landing'))
+const Login          = lazy(() => import('./pages/Login'))
+const Portal         = lazy(() => import('./pages/Portal'))
+const Dashboard      = lazy(() => import('./pages/Dashboard'))
+const JobCards       = lazy(() => import('./pages/JobCards'))
+const JobCardNew     = lazy(() => import('./pages/JobCardNew'))
+const JobCardDetails = lazy(() => import('./pages/JobCardDetails'))
+const Appointments   = lazy(() => import('./pages/Appointments'))
+const Customers      = lazy(() => import('./pages/Customers'))
+const Billing        = lazy(() => import('./pages/Billing'))
+const Reports        = lazy(() => import('./pages/Reports'))
+const Inventory      = lazy(() => import('./pages/Inventory'))
+const Settings       = lazy(() => import('./pages/Settings'))
+const VehicleHistory = lazy(() => import('./pages/VehicleHistory'))
+
+// Shown while a public page's chunk loads — matches the dark public pages so
+// there is no white flash before the landing/login/portal paints.
+const PublicFallback = () => <div className="min-h-screen bg-ink" />
 
 // ── Route guard — redirects unauthenticated users to /login ───────────────────
 const ProtectedRoute = ({ children }) => {
@@ -77,7 +85,9 @@ function App() {
     <AuthProvider>
       {/* ToastProvider wraps everything so any component can call useToast() */}
       <ToastProvider>
+        <MotionProvider>
         <BrowserRouter>
+          <Suspense fallback={<PublicFallback />}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Landing />} />
@@ -104,7 +114,9 @@ function App() {
             {/* Catch-all */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
+        </MotionProvider>
       </ToastProvider>
     </AuthProvider>
   )
