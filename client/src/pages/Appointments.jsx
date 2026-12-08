@@ -6,6 +6,7 @@ import SelectBox from '../components/SelectBox'
 import TextArea from '../components/TextArea'
 import Badge from '../components/Badge'
 import { useToast } from '../context/ToastContext'
+import { formatRegNo } from '../utils/inputFormatters'
 import {
   getAppointments, createAppointment, getAvailability,
   rescheduleAppointment, cancelAppointment,
@@ -50,18 +51,7 @@ const BookingModal = ({ isOpen, onClose, onBook }) => {
     if (key === 'phone') {
       val = val.replace(/\D/g, '').slice(0, 10)
     } else if (key === 'vehicleRegNo') {
-      const rawValue = val.toUpperCase()
-      const alphanumericClean = rawValue.replace(/[^A-Z0-9]/g, '')
-      const letters = alphanumericClean.replace(/[0-9]/g, '').slice(0, 3)
-      const numbers = alphanumericClean.replace(/[A-Z]/g, '').slice(0, 4)
-      let formattedResult = letters
-      if (letters.length === 3) {
-        formattedResult += '-'
-        if (numbers.length > 0) {
-          formattedResult += numbers
-        }
-      }
-      val = formattedResult
+      val = formatRegNo(val)
     }
     setForm((f) => ({ ...f, [key]: val }))
   }
@@ -124,7 +114,7 @@ const BookingModal = ({ isOpen, onClose, onBook }) => {
             value={form.phone} onChange={set('phone')} required
           />
           <TextInput
-            label="Vehicle Registration No." id="appt-vehicle-regno" placeholder="e.g. ABC-1234"
+            label="Vehicle Registration No." id="appt-vehicle-regno" placeholder="e.g. ABC-1234 or KC-4127"
             value={form.vehicleRegNo} onChange={set('vehicleRegNo')} required
           />
           <TextInput

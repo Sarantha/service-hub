@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE } = require('../utils/vehicleReg');
 
 const appointmentSchema = new mongoose.Schema({
   branchId:             { type: mongoose.Schema.Types.ObjectId, ref: 'Branch', required: true },
@@ -14,7 +15,7 @@ const appointmentSchema = new mongoose.Schema({
     required: true,
     uppercase: true,
     trim: true,
-    match: [/^[A-Z]{3}-\d{4}$/, 'Vehicle Registration Number must follow the strict format: CBS-8154']
+    match: [VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE]
   },
   vehicleDetails:       { type: String, required: true },  // e.g., 'Toyota Aqua'
   serviceType:          { type: String, enum: ['Full Service', 'Oil Change', 'Brake Service', 'AC Service', 'Engine Diagnostics', 'Other'], required: true },

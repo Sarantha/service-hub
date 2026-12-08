@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE } = require('../utils/vehicleReg');
 
 const checklistSchema = new mongoose.Schema({
   task: { type: String, required: true, trim: true },
@@ -32,6 +33,7 @@ const vehicleInventorySchema = new mongoose.Schema({
   rubberCarpets:      { type: Boolean, default: false },
   fabricCarpets:      { type: Boolean, default: false },
   additionalCarpets:  { type: Boolean, default: false },
+  carpetCount:        { type: Number, min: 0, default: null }, // null = not recorded
   others:             { type: String, trim: true, default: '' }
 }, { _id: false });
 
@@ -60,7 +62,7 @@ const jobCardSchema = new mongoose.Schema({
     required: true, 
     uppercase: true, 
     trim: true,
-    match: [/^[A-Z]{3}-\d{4}$/, 'Vehicle Registration Number must follow the strict format: CBS-8154']
+    match: [VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE]
   },
   customerPhone: { 
     type: String, 
@@ -102,6 +104,11 @@ const jobCardSchema = new mongoose.Schema({
     required: true,
     min: 0
   }, // Mileage entered at intake — frozen per service record for the vehicle's history timeline
+  nextServiceMileage: {
+    type: Number,
+    min: 0,
+    default: null
+  }, // Odometer reading (km) the next service is due at — printed on the invoice
   customerReportedIssues: { 
     type: String, 
     trim: true 

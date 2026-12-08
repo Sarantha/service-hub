@@ -183,7 +183,7 @@ const ServiceHistoryLookup = () => {
         <form onSubmit={handleSearch} className="bg-white rounded-xl shadow-md border border-slate-100 p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <TextInput
-              label="Vehicle Registration Number" id="lh-regno" placeholder="e.g. ABC-1234" required
+              label="Vehicle Registration Number" id="lh-regno" placeholder="e.g. ABC-1234 or KC-4127" required
               value={regNo} onChange={(e) => setRegNo(e.target.value)}
             />
             <TextInput

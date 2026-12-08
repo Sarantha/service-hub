@@ -11,6 +11,7 @@ import CarDamageDiagram from '../components/CarDamageDiagram'
 import { useToast } from '../context/ToastContext'
 import { createJobCard } from '../services/jobCardsService'
 import { lookupVehicle } from '../services/vehiclesService'
+import { formatRegNo } from '../utils/inputFormatters'
 
 // ── Step Indicator ─────────────────────────────────────────────────────────────
 const STEPS = ['Vehicle Intake', 'Issue Details', 'Estimate', 'Assign Technician']
@@ -88,7 +89,7 @@ const StepIndicator = ({ current }) => (
 // ── Step 1: Vehicle Intake with Auto-Lookup ────────────────────────────────────
 const StepVehicle = ({
   data, set, isHydrated, onRegNoSearch, onRegNoClear, suggestions, lookupLoading, lookupError, onSuggestionSelect,
-  toggleInventoryItem, setInventoryOthers, setWarningIndicators, setDamageMarkers,
+  toggleInventoryItem, setCarpetCount, setInventoryOthers, setWarningIndicators, setDamageMarkers,
 }) => {
   const [regInput, setRegInput] = useState(data.regNo || '')
   const [showDropdown, setShowDropdown] = useState(false)
@@ -107,17 +108,7 @@ const StepVehicle = ({
   }, [])
 
   const handleRegInput = (e) => {
-    const rawValue = e.target.value.toUpperCase()
-    const alphanumericClean = rawValue.replace(/[^A-Z0-9]/g, '')
-    const letters = alphanumericClean.replace(/[0-9]/g, '').slice(0, 3)
-    const numbers = alphanumericClean.replace(/[A-Z]/g, '').slice(0, 4)
-    let formattedResult = letters
-    if (letters.length === 3) {
-      formattedResult += '-'
-      if (numbers.length > 0) {
-        formattedResult += numbers
-      }
-    }
+    const formattedResult = formatRegNo(e.target.value)
 
     setRegInput(formattedResult)
     setShowDropdown(true)
@@ -344,6 +335,21 @@ const StepVehicle = ({
             Enter the current odometer reading at vehicle intake. This is the only field requiring manual entry.
           </p>
         </div>
+
+        {/* Next service mileage — printed on the invoice; optional, can be set later from the job card */}
+        <div className="mt-4">
+          <TextInput
+            label="Next Service Mileage (km)"
+            id="jn-next-service"
+            type="number"
+            min="0"
+            step="1"
+            placeholder={Number(data.odometer) > 0 ? `e.g. ${(Number(data.odometer) + 5000).toLocaleString()}` : 'Odometer reading the next service is due at'}
+            value={data.nextServiceMileage}
+            onChange={set('nextServiceMileage')}
+            error={data.nextServiceMileage !== '' && Number(data.odometer) > 0 && Number(data.nextServiceMileage) <= Number(data.odometer) ? 'Must be higher than the current odometer reading.' : undefined}
+          />
+        </div>
       </div>
 
       {/* Vehicle Inventory — loose items handed over with the vehicle */}
@@ -367,6 +373,13 @@ const StepVehicle = ({
               </label>
             )
           })}
+        </div>
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-x-4">
+          <TextInput
+            label="No. of Carpets" id="jn-vi-carpet-count" type="number" min="0" step="1"
+            placeholder="e.g. 4"
+            value={data.vehicleInventory.carpetCount ?? ''} onChange={(e) => setCarpetCount(e.target.value)}
+          />
         </div>
         <div className="mt-3">
           <TextInput
@@ -572,7 +585,7 @@ const StepAssign = ({ data, set }) => (
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 const INITIAL = {
-  customerName: '', phone: '', regNo: '', vin: '', make: '', year: '', fuel: 'Petrol', odometer: '',
+  customerName: '', phone: '', regNo: '', vin: '', make: '', year: '', fuel: 'Petrol', odometer: '', nextServiceMileage: '',
   issues: '', serviceType: 'Full Service', priority: 'Normal',
   technician: '',
   selectedTasks: [...CHECKLIST_TEMPLATES['Full Service']],
@@ -598,18 +611,7 @@ export const JobCardNew = () => {
     if (key === 'phone') {
       val = val.replace(/\D/g, '').slice(0, 10)
     } else if (key === 'regNo') {
-      const rawValue = val.toUpperCase()
-      const alphanumericClean = rawValue.replace(/[^A-Z0-9]/g, '')
-      const letters = alphanumericClean.replace(/[0-9]/g, '').slice(0, 3)
-      const numbers = alphanumericClean.replace(/[A-Z]/g, '').slice(0, 4)
-      let formattedResult = letters
-      if (letters.length === 3) {
-        formattedResult += '-'
-        if (numbers.length > 0) {
-          formattedResult += numbers
-        }
-      }
-      val = formattedResult
+      val = formatRegNo(val)
     }
     setForm((f) => ({ ...f, [key]: val }))
   }
@@ -625,6 +627,11 @@ export const JobCardNew = () => {
 
   const toggleInventoryItem = (key) => {
     setForm((f) => ({ ...f, vehicleInventory: { ...f.vehicleInventory, [key]: !f.vehicleInventory[key] } }))
+  }
+
+  const setCarpetCount = (raw) => {
+    const digits = String(raw).replace(/D/g, '').slice(0, 2)
+    setForm((f) => ({ ...f, vehicleInventory: { ...f.vehicleInventory, carpetCount: digits === '' ? null : Number(digits) } }))
   }
 
   const setInventoryOthers = (text) => {
@@ -710,6 +717,7 @@ export const JobCardNew = () => {
       serviceType: form.serviceType,
       customerReportedIssues: form.issues || '',
       odometerReading: Number(form.odometer),
+      nextServiceMileage: form.nextServiceMileage === '' ? null : Number(form.nextServiceMileage),
       checklist: form.selectedTasks.map((task) => ({ task, isDone: false })),
       vehicleInventory: form.vehicleInventory,
       warningIndicators: form.warningIndicators,
@@ -754,6 +762,7 @@ export const JobCardNew = () => {
       lookupError={lookupError}
       onSuggestionSelect={handleSuggestionSelect}
       toggleInventoryItem={toggleInventoryItem}
+      setCarpetCount={setCarpetCount}
       setInventoryOthers={setInventoryOthers}
       setWarningIndicators={setWarningIndicators}
       setDamageMarkers={setDamageMarkers}

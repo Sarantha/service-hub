@@ -11,14 +11,13 @@ import Badge from '../components/Badge'
 import CarDamageDiagram from '../components/CarDamageDiagram'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
-import { getJobCard, setJobCardStatus, updateChecklist, addLineItem, addLaborCharge, removeLineItem } from '../services/jobCardsService'
+import { getJobCard, updateJobCard, setJobCardStatus, updateChecklist, addLineItem, addLaborCharge, removeLineItem } from '../services/jobCardsService'
 import { getInventory } from '../services/inventoryService'
 import { generateInvoiceFromJobCard } from '../services/billingService'
 
 // ── Status pipeline ────────────────────────────────────────────────────────────
 const STATUS_STEPS = ['Open', 'In Progress', 'Awaiting Parts', 'Completed', 'Delivered']
 
-const VAT_RATE = 0.18
 const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/
 
 const PARTS = [
@@ -224,6 +223,9 @@ export const JobCardDetails = () => {
   const [showAddTask, setShowAddTask] = useState(false)
   const [inventoryItems, setInventoryItems] = useState(null)
   const [creatingInvoice, setCreatingInvoice] = useState(false)
+  const [editingNextService, setEditingNextService] = useState(false)
+  const [nextServiceInput, setNextServiceInput] = useState('')
+  const [savingNextService, setSavingNextService] = useState(false)
 
   useEffect(() => {
     const fetchJobData = async () => {
@@ -287,6 +289,9 @@ export const JobCardDetails = () => {
             parts: [...mappedParts, ...mappedLabor],
             hasInvoice: !!j.hasInvoice,
             invoiceNumber: j.invoiceNumber || null,
+            vatRatePercentage: Number.isFinite(j.vatRatePercentage) ? j.vatRatePercentage : 18,
+            odometerReading: Number.isFinite(j.odometerReading) ? j.odometerReading : null,
+            nextServiceMileage: Number.isFinite(j.nextServiceMileage) ? j.nextServiceMileage : null,
             vehicleInventory: j.vehicleInventory || {},
             warningIndicators: j.warningIndicators || '',
             damageMarkers: Array.isArray(j.damageMarkers) ? j.damageMarkers : []
@@ -424,6 +429,36 @@ export const JobCardDetails = () => {
     }
   }
 
+  // Next-service mileage is snapshotted onto the invoice, so it is editable
+  // only until the invoice exists.
+  const startEditNextService = () => {
+    setNextServiceInput(jobDetails.nextServiceMileage != null ? String(jobDetails.nextServiceMileage) : '')
+    setEditingNextService(true)
+  }
+
+  const handleSaveNextService = async () => {
+    const value = nextServiceInput.trim() === '' ? null : Number(nextServiceInput)
+    if (value != null && (!Number.isInteger(value) || value < 0)) {
+      toastError('Next service mileage must be a whole number of km.')
+      return
+    }
+    if (value != null && jobDetails.odometerReading != null && value <= jobDetails.odometerReading) {
+      toastError('Next service mileage must be higher than the odometer reading.')
+      return
+    }
+    setSavingNextService(true)
+    try {
+      await updateJobCard(id, { nextServiceMileage: value })
+      setJobDetails((prev) => prev && { ...prev, nextServiceMileage: value })
+      setEditingNextService(false)
+      toastSuccess('Next service mileage saved.')
+    } catch (err) {
+      toastError(err.message || 'Failed to save next service mileage.')
+    } finally {
+      setSavingNextService(false)
+    }
+  }
+
   const handleStatusChange = async (newStatus) => {
     try {
       await setJobCardStatus(id, newStatus)
@@ -441,7 +476,8 @@ export const JobCardDetails = () => {
 
   // Financials
   const subtotal = parts.reduce((sum, p) => sum + p.amount, 0)
-  const vat = Math.round(subtotal * VAT_RATE)
+  const vatRate = jobDetails?.vatRatePercentage ?? 18
+  const vat = Math.round((subtotal * vatRate) / 100)
   const total = subtotal + vat
 
   const badgeVariant = (s) => {
@@ -512,6 +548,42 @@ export const JobCardDetails = () => {
                   <span className="text-[12px] text-slate-800">{value}</span>
                 </div>
               ))}
+              <div className="flex gap-2 items-start">
+                <span className="text-[11px] text-slate-500 w-[110px] flex-shrink-0 pt-0.5">Next Service</span>
+                {editingNextService ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <input
+                      id="jd-next-service-input"
+                      type="number"
+                      min="0"
+                      step="1"
+                      autoFocus
+                      value={nextServiceInput}
+                      onChange={(e) => setNextServiceInput(e.target.value.replace(/D/g, ''))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleSaveNextService(); if (e.key === 'Escape') setEditingNextService(false) }}
+                      placeholder={jobDetails.odometerReading != null ? `e.g. ${(jobDetails.odometerReading + 5000).toLocaleString()}` : 'km'}
+                      className="form-input !h-7 !py-0 !text-[12px] w-[130px]"
+                    />
+                    <span className="text-[11px] text-slate-400">km</span>
+                    <button type="button" id="jd-next-service-save" disabled={savingNextService} onClick={handleSaveNextService}
+                      className="btn-primary !h-7 !px-2.5 !text-[11px] disabled:opacity-50">
+                      {savingNextService ? 'Saving…' : 'Save'}
+                    </button>
+                    <button type="button" id="jd-next-service-cancel" onClick={() => setEditingNextService(false)}
+                      className="btn-secondary !h-7 !px-2.5 !text-[11px]">Cancel</button>
+                  </div>
+                ) : (
+                  <span className="text-[12px] text-slate-800 flex items-center gap-2">
+                    {jobDetails.nextServiceMileage != null ? `${jobDetails.nextServiceMileage.toLocaleString()} km` : <span className="text-slate-400">Not set</span>}
+                    {!jobDetails.hasInvoice && (
+                      <button type="button" id="jd-next-service-edit" onClick={startEditNextService}
+                        className="text-[11px] text-brandBlue hover:text-brandLight font-medium">
+                        {jobDetails.nextServiceMileage != null ? 'Edit' : 'Set'}
+                      </button>
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -615,7 +687,7 @@ export const JobCardDetails = () => {
               <span className="text-slate-800">LKR {subtotal.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-[12px] text-slate-500">
-              <span>VAT (18%)</span>
+              <span>VAT ({vatRate}%)</span>
               <span className="text-slate-800">LKR {vat.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-[14px] font-semibold text-slate-800 pt-1 border-t border-slate-100">
@@ -645,12 +717,17 @@ export const JobCardDetails = () => {
                   <IconCheck size={12} className="text-emerald-600 flex-shrink-0" /> {item.label}
                 </div>
               ))}
+              {jobDetails.vehicleInventory.carpetCount != null && (
+                <div className="text-[12px] text-slate-700">
+                  <span className="text-slate-400">No. of carpets:</span> {jobDetails.vehicleInventory.carpetCount}
+                </div>
+              )}
               {jobDetails.vehicleInventory.others && (
                 <div className="text-[12px] text-slate-700">
                   <span className="text-slate-400">Others:</span> {jobDetails.vehicleInventory.others}
                 </div>
               )}
-              {!VEHICLE_INVENTORY_ITEMS.some((item) => jobDetails.vehicleInventory[item.key]) && !jobDetails.vehicleInventory.others && (
+              {!VEHICLE_INVENTORY_ITEMS.some((item) => jobDetails.vehicleInventory[item.key]) && jobDetails.vehicleInventory.carpetCount == null && !jobDetails.vehicleInventory.others && (
                 <div className="text-[12px] text-slate-400">No items recorded.</div>
               )}
             </div>

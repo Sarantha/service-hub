@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const PHONE_REGEX = /^0\d{9}$/;
-const VEHICLE_REG_REGEX = /^[A-Za-z]{3}-\d{4}$/;
+const { VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE } = require('../utils/vehicleReg');
 const SERVICE_TYPES = ['Full Service', 'Oil Change', 'Brake Service', 'AC Service', 'Engine Diagnostics', 'Other'];
 
 // Staff-side booking (Super Admin / Service Advisor create appointment on
@@ -9,7 +9,7 @@ const SERVICE_TYPES = ['Full Service', 'Oil Change', 'Brake Service', 'AC Servic
 const createAppointmentSchema = z.object({
   customerName: z.string().trim().min(1, 'Customer name is required.'),
   customerPhone: z.string().trim().regex(PHONE_REGEX, 'Phone number must be 10 digits starting with 0.'),
-  vehicleRegNo: z.string().trim().regex(VEHICLE_REG_REGEX, "Vehicle registration must follow the format 'ABC-1234'."),
+  vehicleRegNo: z.string().trim().toUpperCase().regex(VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE),
   vehicleDetails: z.string().trim().min(1, 'Vehicle details are required.'),
   serviceType: z.enum(SERVICE_TYPES),
   scheduledDateTime: z.coerce.date({ message: 'A valid scheduled date/time is required.' }),

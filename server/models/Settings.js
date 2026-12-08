@@ -13,7 +13,7 @@ const settingsSchema = new mongoose.Schema({
   maxBookingsPerDay:     { type: Number, required: true, default: 20, min: 1 },
 
   // Billing configuration
-  vatRatePercentage:     { type: Number, required: true, default: 18 },
+  vatRatePercentage:     { type: Number, required: true, default: 18, min: 0, max: 100 },
   defaultCurrency:       { type: String, enum: ['LKR', 'USD'], default: 'LKR' },
   allowedPaymentMethods: [{ type: String, enum: ['Cash', 'Card', 'Online'] }],
   invoicePrefix:         { type: String, default: 'INV-' },
