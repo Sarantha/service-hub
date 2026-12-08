@@ -86,7 +86,7 @@ exports.updateSettings = async (req, res, next) => {
       'stationName', 'phone', 'vatRegistrationNumber', 'address',
       'maxBookingsPerDay',
       'vatRatePercentage', 'defaultCurrency', 'allowedPaymentMethods',
-      'invoicePrefix', 'invoiceFooterNote', 'notificationToggles'
+      'invoicePrefix', 'invoiceFooterNote', 'invoiceLogo', 'notificationToggles'
     ];
     fields.forEach(field => {
       if (req.body[field] !== undefined) {

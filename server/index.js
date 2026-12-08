@@ -30,6 +30,10 @@ connectDB();
 
 // Global Middlewares
 app.use(cors());
+// Settings carries the invoice logo as a base64 data URL, which exceeds the
+// default 100 KB JSON limit. Parsed here first; the global parser below then
+// skips the already-parsed body.
+app.use('/api/v1/settings', express.json({ limit: '1mb' }));
 app.use(express.json());
 
 // Database Connection Guard Middleware (Guardrail #6)
