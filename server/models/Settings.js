@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { INVOICE_LOGO_DATA_URL, INVOICE_LOGO_MAX_LENGTH } = require('../utils/invoiceLogo');
 
 const settingsSchema = new mongoose.Schema({
   branchId: { type: mongoose.Schema.Types.ObjectId, ref: 'Branch', required: true, unique: true },
@@ -18,6 +19,17 @@ const settingsSchema = new mongoose.Schema({
   allowedPaymentMethods: [{ type: String, enum: ['Cash', 'Card', 'Online'] }],
   invoicePrefix:         { type: String, default: 'INV-' },
   invoiceFooterNote:     { type: String, default: 'Thank you for choosing our service. Warranty valid 30 days.' },
+  // Logo printed in the invoice header, stored inline as a PNG/JPEG data URL
+  // (the API runs serverless, so there is no persistent disk to hold uploads).
+  // Empty string = no logo.
+  invoiceLogo: {
+    type: String,
+    default: '',
+    validate: {
+      validator: (v) => !v || (INVOICE_LOGO_DATA_URL.test(v) && v.length <= INVOICE_LOGO_MAX_LENGTH),
+      message: 'Invoice logo must be a PNG or JPEG image under 500 KB.'
+    }
+  },
 
   // Notification toggles
   notificationToggles: {

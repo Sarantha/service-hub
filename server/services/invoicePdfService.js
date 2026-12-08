@@ -9,6 +9,10 @@ const fmtKm = (n) => (Number.isFinite(n) ? `${Number(n).toLocaleString('en-US')}
 const PAGE_SIZE = 'A5';
 const MARGIN = 28;
 
+// Box the header logo is scaled to fit inside (aspect ratio kept).
+const LOGO_MAX_W = 150;
+const LOGO_MAX_H = 44;
+
 const COLORS = {
   brand: '#0F4C81',
   ink: '#1E293B',
@@ -26,7 +30,7 @@ class InvoicePdfService {
    * labour ledger and totals) on A5 — half an A4 sheet — and resolves to a
    * Buffer. Long checklists or ledgers continue onto further A5 pages.
    */
-  static async buildInvoicePdfBuffer(invoice) {
+  static async buildInvoicePdfBuffer(invoice, { logo = null } = {}) {
     return new Promise((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: PAGE_SIZE, margin: MARGIN });
@@ -55,8 +59,21 @@ class InvoicePdfService {
         // ── Header ──────────────────────────────────────────────────────────
         const headRightW = 160;
         const headRightX = right - headRightW;
-        doc.font('Helvetica-Bold').fontSize(15).fillColor(COLORS.brand).text('ServiceHub', left, y);
-        doc.font('Helvetica').fontSize(7).fillColor(COLORS.muted).text('Station Management System', left, y + 18);
+        // The station's own logo (uploaded in Settings) replaces the default
+        // wordmark; an unreadable image falls back to the wordmark.
+        let logoDrawn = false;
+        if (logo) {
+          try {
+            doc.image(logo, left, y, { fit: [LOGO_MAX_W, LOGO_MAX_H] });
+            logoDrawn = true;
+          } catch (err) {
+            console.warn('Invoice logo could not be rendered:', err.message);
+          }
+        }
+        if (!logoDrawn) {
+          doc.font('Helvetica-Bold').fontSize(15).fillColor(COLORS.brand).text('ServiceHub', left, y);
+          doc.font('Helvetica').fontSize(7).fillColor(COLORS.muted).text('Station Management System', left, y + 18);
+        }
 
         doc.font('Helvetica-Bold').fontSize(13).fillColor(COLORS.ink).text('INVOICE', headRightX, y, { width: headRightW, align: 'right' });
         doc.font('Helvetica-Bold').fontSize(9).fillColor(COLORS.brand).text(invoice.invoiceNumber || '', headRightX, y + 16, { width: headRightW, align: 'right' });

@@ -1,5 +1,7 @@
 const BillingService = require('../services/billingService');
 const InvoicePdfService = require('../services/invoicePdfService');
+const { findSettingsForBranch } = require('../services/settingsLookup');
+const { decodeInvoiceLogo } = require('../utils/invoiceLogo');
 
 /**
  * POST /api/v1/invoices/generate
@@ -80,7 +82,10 @@ exports.getInvoice = async (req, res, next) => {
 exports.downloadInvoicePdf = async (req, res, next) => {
   try {
     const invoice = await BillingService.getInvoice(req.params.idOrNumber, req.branchScope.filter);
-    const pdfBuffer = await InvoicePdfService.buildInvoicePdfBuffer(invoice);
+    const settings = await findSettingsForBranch(invoice.branchId);
+    const pdfBuffer = await InvoicePdfService.buildInvoicePdfBuffer(invoice, {
+      logo: decodeInvoiceLogo(settings?.invoiceLogo)
+    });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${invoice.invoiceNumber}.pdf"`);
