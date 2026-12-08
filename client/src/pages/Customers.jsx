@@ -67,7 +67,7 @@ const AddCustomerModal = ({ isOpen, onClose, onSave }) => {
             <TextInput label="Last Name"       id="cust-lastname"   placeholder="e.g. Silva"    value={form.lastName}   onChange={set('lastName')}   required />
             <TextInput label="Phone Number"    id="cust-phone"      placeholder="e.g. 0771234567"     value={form.phone}      onChange={set('phone')}      required />
             <TextInput label="Email Address"   id="cust-email"      type="email" placeholder="amara@email.com" value={form.email} onChange={set('email')} />
-            <TextInput label="NIC / Passport"  id="cust-nic"        placeholder="e.g. 198912345678"   value={form.nicPassport} onChange={set('nicPassport')} required />
+            <TextInput label="NIC / Passport (optional)"  id="cust-nic"        placeholder="e.g. 198912345678"   value={form.nicPassport} onChange={set('nicPassport')} />
           </div>
         </div>
 
@@ -182,7 +182,7 @@ const TransferOwnershipModal = ({ isOpen, onClose, vehicle, onTransfer }) => {
 
   const canSubmit = mode === 'existing'
     ? !!foundCustomer
-    : !!(newOwner.firstName && newOwner.lastName && newOwner.phone && newOwner.nicPassport)
+    : !!(newOwner.firstName && newOwner.lastName && newOwner.phone)
 
   return (
     <Modal
@@ -262,7 +262,7 @@ const TransferOwnershipModal = ({ isOpen, onClose, vehicle, onTransfer }) => {
             <TextInput label="Last Name"      id="tvo-lastname"  value={newOwner.lastName}  onChange={setNewOwnerField('lastName')}  required />
             <TextInput label="Phone Number"   id="tvo-phone"     value={newOwner.phone}     onChange={setNewOwnerField('phone')}      required />
             <TextInput label="Email Address"  id="tvo-email"     type="email" value={newOwner.email} onChange={setNewOwnerField('email')} />
-            <TextInput label="NIC / Passport" id="tvo-nic"       value={newOwner.nicPassport} onChange={setNewOwnerField('nicPassport')} required className="sm:col-span-2" />
+            <TextInput label="NIC / Passport (optional)" id="tvo-nic"       value={newOwner.nicPassport} onChange={setNewOwnerField('nicPassport')} className="sm:col-span-2" />
           </div>
         )}
       </div>
@@ -435,12 +435,11 @@ const CustomerDetailsModal = ({ isOpen, onClose, customer, onSaved }) => {
               onChange={setField('email')}
             />
             <TextInput
-              label="NIC / Passport"
+              label="NIC / Passport (optional)"
               id="cedit-nic"
               placeholder="e.g. 198912345678"
               value={form.nicPassport}
               onChange={setField('nicPassport')}
-              required
             />
           </div>
         </div>

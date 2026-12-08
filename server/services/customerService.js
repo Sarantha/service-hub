@@ -159,8 +159,8 @@ class CustomerService {
       }
     } else {
       const { firstName, lastName, phone, email, nicPassport } = target;
-      if (!firstName || !lastName || !phone || !nicPassport) {
-        const error = new Error('New owner requires firstName, lastName, phone, and nicPassport.');
+      if (!firstName || !lastName || !phone) {
+        const error = new Error('New owner requires firstName, lastName, and phone.');
         error.statusCode = 400;
         throw error;
       }

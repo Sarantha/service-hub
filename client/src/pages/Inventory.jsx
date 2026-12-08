@@ -13,19 +13,6 @@ import { useAuth } from '../context/AuthContext'
 import { getInventory, createInventoryItem, updateInventoryItem, deleteInventoryItem, reorderItem, createPurchaseOrder } from '../services/inventoryService'
 import { getCategories, createCategory, deleteCategory } from '../services/inventoryCategoryService'
 
-// ── Mock data ─────────────────────────────────────────────────────────────────
-const MOCK_ITEMS = [
-  { id: 1, sku: 'OIL-001', name: 'Engine Oil 5W-30 (1L)',    category: 'Oils & Fluids', buyingPrice: 520,  unitPrice: 800,   inStock: 3,  reorderAt: 10, expires: null       },
-  { id: 2, sku: 'AF-T22',  name: 'Air Filter — Toyota',       category: 'Filters',       buyingPrice: 780,  unitPrice: 1200,  inStock: 1,  reorderAt: 5,  expires: null       },
-  { id: 3, sku: 'BP-F19',  name: 'Brake Pads (Front)',         category: 'Brakes',        buyingPrice: 2200, unitPrice: 3400,  inStock: 5,  reorderAt: 8,  expires: null       },
-  { id: 4, sku: 'SP-001',  name: 'Spark Plug — NGK',           category: 'Electrical',    buyingPrice: 290,  unitPrice: 450,   inStock: 48, reorderAt: 20, expires: null       },
-  { id: 5, sku: 'CL-002',  name: 'Coolant 1L',                 category: 'Oils & Fluids', buyingPrice: 610,  unitPrice: 950,   inStock: 2,  reorderAt: 8,  expires: '2026-07-15' },
-  { id: 6, sku: 'WP-H12',  name: 'Wiper Blade — Honda',        category: 'Body Parts',    buyingPrice: 440,  unitPrice: 680,   inStock: 22, reorderAt: 10, expires: null       },
-  { id: 7, sku: 'TY-R165', name: 'Tyre 165/65R14',             category: 'Tyres',         buyingPrice: 8200, unitPrice: 12500, inStock: 8,  reorderAt: 4,  expires: null       },
-  { id: 8, sku: 'BR-FL01', name: 'Brake Fluid DOT 4 (500ml)',  category: 'Brakes',        buyingPrice: 460,  unitPrice: 720,   inStock: 6,  reorderAt: 10, expires: '2026-08-01' },
-].map((i) => ({ ...i, profitPerUnit: i.unitPrice - i.buyingPrice, profitMarginPercent: Math.round(((i.unitPrice - i.buyingPrice) / i.unitPrice) * 100) }))
-
-const MOCK_CATEGORIES = ['Oils & Fluids', 'Filters', 'Brakes', 'Electrical', 'Body Parts', 'Body Components', 'Tyres']
 const STOCK_OPTIONS    = ['All Stock Levels', 'Low Stock Only', 'In Stock']
 
 const stockStatus = (item) => {
@@ -262,8 +249,8 @@ export const Inventory = () => {
   const canSeeCost = hasRole('Super Admin', 'Service Advisor')
   const canManageCategories = hasRole('Super Admin')
   const HEADERS = [...BASE_HEADERS, ...(canSeeCost ? COST_HEADERS : []), SELLING_HEADER, ...(canSeeCost ? [PROFIT_HEADER] : []), ...TAIL_HEADERS]
-  const [items,       setItems]       = useState(MOCK_ITEMS)
-  const [categories,  setCategories]  = useState(MOCK_CATEGORIES.map((name, i) => ({ _id: `mock-${i}`, name }))) // [{ _id, name }]
+  const [items,       setItems]       = useState([])
+  const [categories,  setCategories]  = useState([]) // [{ _id, name }]
   const [catFilter,   setCatFilter]   = useState('All Categories')
   const [stockFilter, setStockFilter] = useState('All Stock Levels')
   const [currentPage, setCurrentPage] = useState(1)
@@ -280,9 +267,9 @@ export const Inventory = () => {
     try {
       const res = await getCategories()
       const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.data?.data) ? res.data.data : [])
-      if (list.length > 0) setCategories(list)
+      setCategories(list)
     } catch (err) {
-      console.warn('API error fetching categories, using mock data fallback', err)
+      toastError(err.message || 'Failed to load inventory categories.')
     }
   }
 
@@ -291,25 +278,23 @@ export const Inventory = () => {
       const res = await getInventory()
       if (res && res.data) {
         const list = Array.isArray(res.data) ? res.data : (Array.isArray(res.data.data) ? res.data.data : [])
-        if (list.length > 0) {
-          const mapped = list.map(item => ({
-            id: item._id || item.id,
-            sku: item.sku,
-            name: item.partName,
-            category: item.category,
-            buyingPrice: item.buyingPrice ?? null,
-            unitPrice: item.unitPrice,
-            profitPerUnit: item.profitPerUnit ?? null,
-            profitMarginPercent: item.profitMarginPercent ?? null,
-            inStock: item.stockLevel,
-            reorderAt: item.reorderPoint,
-            expires: item.expires || null
-          }))
-          setItems(mapped)
-        }
+        const mapped = list.map(item => ({
+          id: item._id || item.id,
+          sku: item.sku,
+          name: item.partName,
+          category: item.category,
+          buyingPrice: item.buyingPrice ?? null,
+          unitPrice: item.unitPrice,
+          profitPerUnit: item.profitPerUnit ?? null,
+          profitMarginPercent: item.profitMarginPercent ?? null,
+          inStock: item.stockLevel,
+          reorderAt: item.reorderPoint,
+          expires: item.expires || null
+        }))
+        setItems(mapped)
       }
     } catch (err) {
-      console.warn('API error fetching inventory, using mock data fallback', err)
+      toastError(err.message || 'Failed to load inventory.')
     }
   }
 
@@ -384,20 +369,12 @@ export const Inventory = () => {
     try {
       await createInventoryItem(payload)
       toastSuccess(`"${newItem.name}" added to inventory.`, 'Item Added')
+      if (newItem.inStock <= newItem.reorderAt) {
+        toastWarning(`${newItem.sku} is already at or below reorder level (${newItem.reorderAt}).`, 'Low Stock Alert')
+      }
       await fetchAllInventory()
     } catch (err) {
-      if (err.message?.startsWith('Network error') || err.message?.includes('refused')) {
-        const profitPerUnit = newItem.buyingPrice != null ? newItem.unitPrice - newItem.buyingPrice : null
-        const profitMarginPercent = profitPerUnit != null && newItem.unitPrice > 0 ? Math.round((profitPerUnit / newItem.unitPrice) * 100) : null
-        setItems((prev) => [...prev, { ...newItem, profitPerUnit, profitMarginPercent }])
-        toastSuccess(`"${newItem.name}" added to inventory (Mock Mode).`, 'Item Added')
-        // Low-stock check right after adding
-        if (newItem.inStock <= newItem.reorderAt) {
-          toastWarning(`${newItem.sku} is already at or below reorder level (${newItem.reorderAt}).`, 'Low Stock Alert')
-        }
-      } else {
-        toastError(err.message || 'Failed to add inventory item.')
-      }
+      toastError(err.message || 'Failed to add inventory item.')
     }
   }
 
@@ -406,11 +383,7 @@ export const Inventory = () => {
       await reorderItem(item.id)
       toastInfo(`Reorder initiated for ${item.sku}. Procurement team notified.`, 'Reorder Requested')
     } catch (err) {
-      if (err.message?.startsWith('Network error') || err.message?.includes('refused')) {
-        toastInfo(`Reorder initiated for ${item.sku} (Mock Mode). Procurement team notified.`, 'Reorder Requested')
-      } else {
-        toastError(err.message || 'Failed to initiate reorder.')
-      }
+      toastError(err.message || 'Failed to initiate reorder.')
     }
   }
 
@@ -427,14 +400,7 @@ export const Inventory = () => {
         'Purchase Order Generated'
       )
     } catch (err) {
-      if (err.message?.startsWith('Network error') || err.message?.includes('refused')) {
-        toastSuccess(
-          `Purchase Order sent to ${supplier || 'supplier'} successfully (Mock Mode).`,
-          'Purchase Order Generated'
-        )
-      } else {
-        toastError(err.message || 'Failed to generate purchase order.')
-      }
+      toastError(err.message || 'Failed to generate purchase order.')
     }
   }
 
@@ -451,14 +417,7 @@ export const Inventory = () => {
       toastSuccess(`"${updatedItem.name}" updated successfully.`, 'Item Updated')
       await fetchAllInventory()
     } catch (err) {
-      if (err.message?.startsWith('Network error') || err.message?.includes('refused')) {
-        const profitPerUnit = updatedItem.buyingPrice != null ? updatedItem.unitPrice - updatedItem.buyingPrice : null
-        const profitMarginPercent = profitPerUnit != null && updatedItem.unitPrice > 0 ? Math.round((profitPerUnit / updatedItem.unitPrice) * 100) : null
-        setItems(prev => prev.map(i => i.id === updatedItem.id ? { ...updatedItem, profitPerUnit, profitMarginPercent } : i))
-        toastSuccess(`"${updatedItem.name}" updated successfully (Mock Mode).`, 'Item Updated')
-      } else {
-        toastError(err.message || 'Failed to update item.')
-      }
+      toastError(err.message || 'Failed to update item.')
     }
   }
 
@@ -470,12 +429,7 @@ export const Inventory = () => {
       toastSuccess(`"${deleteTarget.name}" removed from inventory.`, 'Item Deleted')
       await fetchAllInventory()
     } catch (err) {
-      if (err.message?.startsWith('Network error') || err.message?.includes('refused')) {
-        setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id))
-        toastSuccess(`"${deleteTarget.name}" removed from inventory (Mock Mode).`, 'Item Deleted')
-      } else {
-        toastError(err.message || 'Failed to delete inventory item.')
-      }
+      toastError(err.message || 'Failed to delete inventory item.')
     } finally {
       setDeleting(false)
       setDeleteTarget(null)

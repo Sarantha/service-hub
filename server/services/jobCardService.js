@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Inventory = require('../models/Inventory');
 const Invoice = require('../models/Invoice');
 const mongoose = require('mongoose');
+const { BODY_WASH } = require('../utils/serviceTypes');
 const { getVatRateForBranch } = require('./settingsLookup');
 
 class JobCardService {
@@ -32,14 +33,19 @@ class JobCardService {
       throw error;
     }
 
-    const numericOdometer = Number(odometerReading);
-    if (!Number.isFinite(numericOdometer) || numericOdometer < 0) {
+    // Body wash: odometer optional and no next-service mileage (it isn't a service).
+    const isBodyWash = serviceType === BODY_WASH;
+    const odometerBlank = odometerReading === undefined || odometerReading === null || odometerReading === '';
+    const numericOdometer = isBodyWash && odometerBlank ? null : Number(odometerReading);
+    if (numericOdometer !== null && (!Number.isFinite(numericOdometer) || numericOdometer < 0)) {
       const error = new Error('A valid odometer reading (in km) is required for intake.');
       error.statusCode = 400;
       throw error;
     }
 
-    const numericNextService = JobCardService.parseNextServiceMileage(nextServiceMileage, numericOdometer);
+    const numericNextService = isBodyWash
+      ? null
+      : JobCardService.parseNextServiceMileage(nextServiceMileage, numericOdometer);
 
     // 1. Normalize registration number and locate customer profile
     const normalizedRegNo = vehicleRegNo.toUpperCase().trim();
@@ -80,7 +86,7 @@ class JobCardService {
     // 3. Keep the vehicle's "current" odometer in sync — only move it
     // forward, never backward, in case of an out-of-order/corrective entry.
     const vehicle = customer.vehicles.find(v => v.regNo === normalizedRegNo);
-    if (vehicle && numericOdometer > (vehicle.odometer || 0)) {
+    if (vehicle && numericOdometer !== null && numericOdometer > (vehicle.odometer || 0)) {
       vehicle.odometer = numericOdometer;
       await customer.save();
     }
