@@ -147,7 +147,7 @@ const AddLineModal = ({ isOpen, onClose, onAdd, inventoryItems = [] }) => {
               id="al-sku"
               value={selected}
               onChange={(e) => setSelected(e.target.value)}
-              options={[{ value: '', label: '— choose item —' }, ...inventoryItems.map((i) => ({ value: i.sku, label: `${i.sku} — ${i.name}` }))]}
+              options={[{ value: '', label: '— choose item —' }, ...inventoryItems.map((i) => ({ value: i.sku, label: `${i.name} (${i.sku})` }))]}
             />
             {selectedItem && (
               <div className="flex gap-3">
@@ -240,8 +240,6 @@ export const JobCardDetails = () => {
             ? invRes.data
             : (Array.isArray(invRes.data.data) ? invRes.data.data : [])
 
-          console.log(invList)
-
           if (invList.length > 0) {
             const mappedInv = invList.map(item => ({
               id: item._id,
@@ -249,6 +247,8 @@ export const JobCardDetails = () => {
               name: item.partName,
               price: item.unitPrice
             }))
+            // Alphabetical by part name so the dropdown is easy to scan.
+            mappedInv.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base', numeric: true }))
             setInventoryItems(mappedInv)
           }
         }
@@ -292,6 +292,7 @@ export const JobCardDetails = () => {
             vatRatePercentage: Number.isFinite(j.vatRatePercentage) ? j.vatRatePercentage : 18,
             odometerReading: Number.isFinite(j.odometerReading) ? j.odometerReading : null,
             nextServiceMileage: Number.isFinite(j.nextServiceMileage) ? j.nextServiceMileage : null,
+            isBodyWash: j.serviceType === 'Body Wash',
             vehicleInventory: j.vehicleInventory || {},
             warningIndicators: j.warningIndicators || '',
             damageMarkers: Array.isArray(j.damageMarkers) ? j.damageMarkers : []
@@ -548,6 +549,8 @@ export const JobCardDetails = () => {
                   <span className="text-[12px] text-slate-800">{value}</span>
                 </div>
               ))}
+              {/* A body wash isn't a service, so it has no next-service mileage */}
+              {!jobDetails.isBodyWash && (
               <div className="flex gap-2 items-start">
                 <span className="text-[11px] text-slate-500 w-[110px] flex-shrink-0 pt-0.5">Next Service</span>
                 {editingNextService ? (
@@ -559,7 +562,7 @@ export const JobCardDetails = () => {
                       step="1"
                       autoFocus
                       value={nextServiceInput}
-                      onChange={(e) => setNextServiceInput(e.target.value.replace(/D/g, ''))}
+                      onChange={(e) => setNextServiceInput(e.target.value.replace(/\D/g, ''))}
                       onKeyDown={(e) => { if (e.key === 'Enter') handleSaveNextService(); if (e.key === 'Escape') setEditingNextService(false) }}
                       placeholder={jobDetails.odometerReading != null ? `e.g. ${(jobDetails.odometerReading + 5000).toLocaleString()}` : 'km'}
                       className="form-input !h-7 !py-0 !text-[12px] w-[130px]"
@@ -584,6 +587,7 @@ export const JobCardDetails = () => {
                   </span>
                 )}
               </div>
+              )}
             </div>
           </div>
 

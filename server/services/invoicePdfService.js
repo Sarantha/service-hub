@@ -1,4 +1,5 @@
 const PDFDocument = require('pdfkit');
+const { BODY_WASH } = require('../utils/serviceTypes');
 
 const CURRENCY = 'LKR';
 const fmt = (n) => `${CURRENCY} ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -86,10 +87,11 @@ class InvoicePdfService {
         // ── Vehicle & mileage strip ─────────────────────────────────────────
         const stripH = 30;
         doc.rect(left, y, width, stripH).fill(COLORS.panel);
+        // A body wash is not a service, so it has no next-service mileage.
         const cells = [
           ['VEHICLE', invoice.vehicleRegNo || '—'],
           ['ODOMETER', fmtKm(invoice.odometerReading)],
-          ['NEXT SERVICE AT', fmtKm(invoice.nextServiceMileage)],
+          ...(invoice.serviceType === BODY_WASH ? [] : [['NEXT SERVICE AT', fmtKm(invoice.nextServiceMileage)]]),
         ];
         const cellW = width / cells.length;
         cells.forEach(([label, value], i) => {
