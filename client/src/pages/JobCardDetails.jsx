@@ -8,7 +8,7 @@ import Modal from '../components/Modal'
 import TextInput from '../components/TextInput'
 import SelectBox from '../components/SelectBox'
 import Badge from '../components/Badge'
-import CarDamageDiagram from '../components/CarDamageDiagram'
+import CarDamageMap from '../components/CarDamageMap'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
 import { getJobCard, updateJobCard, setJobCardStatus, updateChecklist, addLineItem, addLaborCharge, removeLineItem } from '../services/jobCardsService'
@@ -745,7 +745,7 @@ export const JobCardDetails = () => {
           <div className="lg:col-span-2">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Damage Diagram</div>
             {jobDetails.damageMarkers.length > 0 ? (
-              <CarDamageDiagram value={jobDetails.damageMarkers} onChange={() => {}} readOnly />
+              <CarDamageMap value={jobDetails.damageMarkers} readOnly />
             ) : (
               <div className="text-[12px] text-slate-400">No damage marked at intake.</div>
             )}
@@ -758,7 +758,7 @@ export const JobCardDetails = () => {
         isOpen={showAdd}
         onClose={() => setShowAdd(false)}
         onAdd={addPart}
-        inventoryItems={inventoryItems}
+        inventoryItems={inventoryItems || []}
       />
 
       {/* Add Checklist Task Modal */}
