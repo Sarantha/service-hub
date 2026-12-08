@@ -682,7 +682,7 @@ export const Customers = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Customers &amp; Vehicles</div>
+          <h1 className="page-title">Customers &amp; Vehicles</h1>
           <div className="text-[12px] text-slate-500 mt-0.5">Manage customer profiles and linked vehicles</div>
         </div>
         <button

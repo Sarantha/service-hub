@@ -63,28 +63,30 @@ export const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
   return (
     <>
       {/* Backdrop — mobile only, closes the drawer on tap */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-30 md:hidden"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
+      <div
+        className={`fixed inset-0 bg-navy/60 backdrop-blur-[2px] z-30 md:hidden transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-[240px] bg-navy flex flex-col shrink-0 h-screen select-none
-          transform transition-transform duration-200 ease-in-out
+        className={`fixed inset-y-0 left-0 z-40 w-[240px] bg-navy bg-gradient-to-b from-[#0B1A2F] to-ink flex flex-col shrink-0 h-screen select-none
+          transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
           md:static md:z-auto md:w-[204px] md:translate-x-0`}
       >
       {/* Logo Section */}
       <div className="py-4 px-4 border-b border-white/10 shrink-0 flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-1.5 text-white font-semibold text-[15px]">
-            <IconTool size={16} className="text-blueGlow" />
-            <span>ServiceHub</span>
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-md bg-signalDeep flex items-center justify-center shadow-[0_6px_18px_-6px_rgba(30,111,191,0.9)]">
+              <IconTool size={15} className="text-white" />
+            </span>
+            <span className="font-display text-[19px] font-bold uppercase italic tracking-wide text-white leading-none">
+              Service<span className="text-signal">Hub</span>
+            </span>
           </div>
-          <div className="text-[10px] text-white/40 mt-0.5 font-medium">
+          <div className="text-[11px] text-white/45 mt-1.5 font-medium">
             Station Management System
           </div>
         </div>
@@ -102,7 +104,7 @@ export const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
       <div className="flex-1 overflow-y-auto py-2">
         {filteredSections.map((section, idx) => (
           <div key={idx} className="py-2 border-b border-white/7 last:border-b-0">
-            <div className="text-[9px] font-bold text-white/30 tracking-widest uppercase px-4 pb-1 pt-1">
+            <div className="text-[10px] font-bold text-white/35 tracking-[0.18em] uppercase px-5 pb-1.5 pt-1">
               {section.label}
             </div>
             <nav className="flex flex-col">
@@ -112,10 +114,10 @@ export const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
                   to={item.path}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-2 py-2.5 px-4 cursor-pointer text-[13px] transition-all hover:bg-white/5 border-r-2 ${
+                    `relative flex items-center gap-2.5 mx-2 my-0.5 py-2.5 px-3 rounded-md cursor-pointer text-[13px] font-medium transition-all duration-200 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-signal before:transition-transform before:duration-300 ${
                       isActive
-                        ? 'bg-brandBlue/55 text-white border-r-[#4A9EE8]'
-                        : 'text-white/50 border-r-transparent hover:text-white/80'
+                        ? 'bg-gradient-to-r from-brandBlue/70 to-brandBlue/20 text-white shadow-[inset_0_0_0_1px_rgba(79,163,236,0.15)] before:scale-y-100'
+                        : 'text-white/55 hover:text-white hover:bg-white/[0.06] before:scale-y-0'
                     }`
                   }
                 >
@@ -135,10 +137,10 @@ export const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
             to="/settings"
             onClick={onClose}
             className={({ isActive }) =>
-              `flex items-center gap-2 py-2.5 px-4 cursor-pointer text-[13px] transition-all hover:bg-white/5 border-r-2 ${
+              `relative flex items-center gap-2.5 mx-2 my-0.5 py-2.5 px-3 rounded-md cursor-pointer text-[13px] font-medium transition-all duration-200 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-signal before:transition-transform before:duration-300 ${
                 isActive
-                  ? 'bg-brandBlue/55 text-white border-r-[#4A9EE8]'
-                  : 'text-white/50 border-r-transparent hover:text-white/80'
+                  ? 'bg-gradient-to-r from-brandBlue/70 to-brandBlue/20 text-white shadow-[inset_0_0_0_1px_rgba(79,163,236,0.15)] before:scale-y-100'
+                  : 'text-white/55 hover:text-white hover:bg-white/[0.06] before:scale-y-0'
               }`
             }
           >

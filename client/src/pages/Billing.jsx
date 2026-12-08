@@ -265,7 +265,7 @@ export const Billing = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Billing &amp; Payments</div>
+          <h1 className="page-title">Billing &amp; Payments</h1>
           <div className="text-[12px] text-slate-500 mt-0.5">Invoices, receipts, and outstanding balances</div>
         </div>
         <div className="flex flex-wrap gap-2">

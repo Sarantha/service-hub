@@ -581,7 +581,7 @@ export const Settings = () => {
     <div className="space-y-[18px]">
       {/* Page Header */}
       <div>
-        <div className="text-[17px] font-semibold text-slate-800">Settings</div>
+        <h1 className="page-title">Settings</h1>
         <div className="text-[12px] text-slate-500 mt-0.5">System configuration and administration</div>
       </div>
 

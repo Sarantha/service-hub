@@ -14,6 +14,18 @@
   --color-bayAmber: #F5A623;
   --color-bayAmberDeep: #C97C0A;
 
+  /* Dark surfaces for the public pages (landing, login, portal hero).
+     Near-black with a navy bias so the brand blue reads as part of it. */
+  --color-ink: #050A14;   /* page background */
+  --color-ink2: #0A1322;  /* raised panels */
+  --color-ink3: #111D31;  /* inputs / hover on panels */
+  /* Brand blue tuned for dark backgrounds:
+     signal  = accent text/icons on ink (7.3:1 on ink)
+     signalDeep = solid CTA fill (white text 5.2:1) */
+  --color-signal: #4FA3EC;
+  --color-signalDeep: #1E6FBF;
+  --color-signalHover: #2479CC;
+
   /* Neutral Base System overrides */
   --color-slate-50: #F9FAFC; /* Canvas Background */
   --color-slate-100: rgba(15, 76, 129, 0.08); /* Structural Border Light */
@@ -41,7 +53,7 @@
 
   /* Typography */
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  --font-display: "Space Grotesk", "Inter", -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Inter", -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* Typography Hierarchy Sizes, Line Heights, and Letter Spacings */
@@ -76,13 +88,49 @@
   --shadow-lg: 0 25px 50px -12px rgba(15, 39, 68, 0.1); /* Shadow High Elevation: Modals, Context Dropdowns */
 }
 
+/* ── Global base: focus, cursor, selection, scrolling ── */
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  button:not(:disabled), [role="button"], label[for], select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-blueGlow); outline-offset: 2px; }
+  ::selection { background: rgba(62, 146, 204, 0.28); }
+}
+
 /* Custom Design System Components & Reusable Utilities */
 @utility btn-primary {
-  @apply h-[42px] px-5 flex items-center gap-1.5 bg-brandBlue text-white text-[13px] font-semibold rounded-lg hover:bg-brandLight hover:shadow-md transition-all duration-200 ease-in-out;
+  @apply h-[42px] px-5 flex items-center gap-1.5 bg-brandBlue text-white text-[13px] font-semibold rounded-lg hover:bg-brandLight hover:shadow-md active:scale-[0.98] transition-all duration-200 ease-in-out;
 }
 
 @utility btn-secondary {
-  @apply h-[42px] px-5 flex items-center gap-1.5 bg-white text-slate-700 text-[13px] font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 transition-all duration-200 ease-in-out;
+  @apply h-[42px] px-5 flex items-center gap-1.5 bg-white text-slate-700 text-[13px] font-semibold border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all duration-200 ease-in-out;
+}
+
+/* ── Public (dark) page primitives ── */
+@utility btn-signal {
+  @apply h-12 px-6 inline-flex items-center justify-center gap-2 bg-signalDeep text-white text-[13px] font-bold uppercase tracking-[0.08em] rounded-md shadow-[0_10px_30px_-10px_rgba(30,111,191,0.7)] hover:bg-signalHover hover:shadow-[0_14px_36px_-10px_rgba(79,163,236,0.75)] active:scale-[0.98] transition-all duration-200 ease-out;
+}
+
+@utility btn-ghost-dark {
+  @apply h-12 px-6 inline-flex items-center justify-center gap-2 bg-white/[0.03] text-white text-[13px] font-bold uppercase tracking-[0.08em] border border-white/20 rounded-md hover:border-signal hover:text-signal hover:bg-white/[0.06] active:scale-[0.98] transition-all duration-200 ease-out;
+}
+
+@utility eyebrow {
+  @apply inline-flex items-center gap-2 text-signal text-[12px] font-bold uppercase tracking-[0.2em];
+}
+
+@utility display-title {
+  @apply font-display font-bold uppercase italic leading-[0.95] tracking-[-0.01em];
+}
+
+@utility form-input-dark {
+  @apply w-full h-12 px-4 bg-ink3/80 border border-white/10 text-white text-sm rounded-md placeholder-white/35 focus:outline-none focus:border-signal focus:ring-2 focus:ring-signal/25 transition-all duration-200;
+}
+
+@utility form-label-dark {
+  @apply text-[11px] font-bold text-white/70 block mb-2 uppercase tracking-[0.14em];
 }
 
 @utility btn-small {
@@ -95,6 +143,11 @@
 
 @utility form-input {
   @apply w-full h-[42px] px-3.5 bg-white border border-slate-200 text-slate-800 text-sm rounded-lg placeholder-slate-400 focus:outline-none focus:border-brandBlue focus:ring-2 focus:ring-brandPale transition-all duration-200 ease-in-out;
+}
+
+/* Staff console page headings — same condensed display face as the public pages */
+@utility page-title {
+  @apply font-display text-[28px] sm:text-[30px] font-bold uppercase tracking-[0.01em] leading-none text-navy;
 }
 
 @utility form-label {
@@ -113,72 +166,32 @@
   @apply h-6 px-2.5 inline-flex items-center text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-100;
 }
 
-/* ── CUSTOM HERO FLOATING ANIMATIONS ── */
-@keyframes floatMain {
-  0% { transform: translateY(0px) rotate(-0.5deg); }
-  50% { transform: translateY(-10px) rotate(0.5deg); }
-  100% { transform: translateY(0px) rotate(-0.5deg); }
-}
-
-@keyframes floatWidget1 {
-  0% { transform: translateY(0px) translateX(0px); }
-  100% { transform: translateY(-6px) translateX(4px); }
-}
-
-@keyframes floatWidget2 {
-  0% { transform: translateY(0px) translateX(0px); }
-  100% { transform: translateY(8px) translateX(-4px); }
-}
-
-@utility animate-float-main {
-  animation: floatMain 6s ease-in-out infinite;
-}
-
-@utility animate-float-w1 {
-  animation: floatWidget1 5s ease-in-out infinite alternate;
-}
-
-@utility animate-float-w2 {
-  animation: floatWidget2 7s ease-in-out infinite alternate;
-}
-
-/* ── LANDING PAGE — scroll reveal & signature "Bay" motion ── */
-@keyframes fadeUp {
-  0%   { opacity: 0; transform: translateY(18px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-@utility reveal-init {
-  opacity: 0;
-}
-
-@utility reveal-in {
-  animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
+/* ── Live-status dot (landing, login) ── */
 @keyframes dotPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.45); }
-  50%      { box-shadow: 0 0 0 6px rgba(245, 166, 35, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); }
+  50%      { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
 }
 
 @utility animate-dot-pulse {
   animation: dotPulse 2s ease-out infinite;
 }
 
-/* ── LOGIN PAGE — radar sweep (the "console watching the shop floor" motif) ── */
-@keyframes radarSpin {
-  to { transform: rotate(360deg); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-dot-pulse { animation: none !important; }
 }
 
-@utility radar-sweep {
-  animation: radarSpin 8s linear infinite;
+/* ── Public pages: makes marquee ── */
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+
+@utility animate-marquee {
+  animation: marquee 38s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal-init { opacity: 1; }
-  .reveal-in, .animate-float-main, .animate-float-w1, .animate-float-w2, .animate-dot-pulse, .radar-sweep {
-    animation: none !important;
-  }
+  .animate-marquee { animation: none !important; }
 }
 
 /* ── TOAST SLIDE-IN ANIMATION ── */

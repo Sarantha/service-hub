@@ -15,11 +15,11 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 // ── KPI Card ──────────────────────────────────────────────────────────────────
 const KpiCard = ({ label, value, sub, trend, trendDir, danger }) => (
-  <div className="bg-white border border-slate-100 rounded-lg p-4">
-    <div className={`text-[11px] font-semibold mb-1.5 flex items-center gap-1 ${danger ? 'text-red-600' : 'text-slate-500'}`}>
+  <div className="relative overflow-hidden bg-white border border-slate-100 rounded-lg p-4 hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-brandBlue before:to-blueGlow">
+    <div className={`text-[11px] font-bold uppercase tracking-[0.1em] mb-2 flex items-center gap-1 ${danger ? 'text-red-600' : 'text-slate-500'}`}>
       {label}
     </div>
-    <div className={`text-[22px] font-semibold ${danger ? 'text-red-600' : 'text-slate-800'}`}>{value}</div>
+    <div className={`font-display text-[30px] font-bold leading-none tracking-tight ${danger ? 'text-red-600' : 'text-navy'}`}>{value}</div>
     {trend && (
       <div className={`text-[10px] mt-0.5 flex items-center gap-0.5 ${trendDir === 'up' ? 'text-emerald-600' : 'text-red-600'}`}>
         {trendDir === 'up' ? <IconArrowUp size={10} /> : <IconArrowDown size={10} />}
@@ -177,7 +177,7 @@ export const Dashboard = () => {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[17px] font-semibold text-slate-800">Dashboard</div>
+          <h1 className="page-title">Dashboard</h1>
           <div className="text-[12px] text-slate-500 mt-0.5" id="db-branch-label">
             {currentDate} — {branchLabel}
           </div>
