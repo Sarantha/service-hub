@@ -34,43 +34,37 @@ export const formatPhone = (raw = '') => {
 
 /**
  * Vehicle Registration Number Formatter
- * Target format: `CBS-8154` (3 capital letters + dash + 4 digits)
+ * Target formats (must match server/utils/vehicleReg.js):
+ *   `CBH-8133` / `KC-4127`  — 2–3 letter prefix + dash + 4 digits
+ *   `61-5344`  / `253-1234` — 2–3 digit prefix + dash + 4 digits
  *
  * Rules:
- * 1. Auto-capitalizes all letters
- * 2. Strips everything that isn't a letter or digit
- * 3. Separates letters (max 3) from digits (max 4)
- * 4. Automatically injects a dash `-` after the 3rd letter
- * 5. Prevents duplicate hyphens if user manually types one
- * 6. Drops provincial prefixes (e.g. "WP-", "SG-") since only the
- *    3-letter code + 4-digit number format is accepted
- * 7. Maximum output length: 8 characters (`XXX-9999`)
- *
- * @param {string} raw - Raw string from input event
- * @returns {string} Formatted registration string
+ * 1. Auto-capitalizes and strips anything but letters, digits and one dash
+ * 2. A letter prefix ends at the first digit, so a dash is injected there
+ *    (`kc4127` → `KC-4127`)
+ * 3. A numeric prefix is ambiguous without a dash (`615344` could be 61 or
+ *    615), so the user types the dash themselves
+ * 4. Prefix max 3 chars, number max 4 digits
  *
  * @example
  * formatRegNo('cbs8154')   // → 'CBS-8154'
+ * formatRegNo('kc4127')    // → 'KC-4127'
+ * formatRegNo('61-5344')   // → '61-5344'
  * formatRegNo('CBS--8154') // → 'CBS-8154'
- * formatRegNo('wp-cbs8154') // → 'WPC-B815' (strips non-std chars, regroups)
  */
 export const formatRegNo = (raw = '') => {
-  // 1. Uppercase and strip everything that isn't a letter or digit
-  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9-]/g, '')
+  const dash = clean.indexOf('-')
+  const head = (dash >= 0 ? clean.slice(0, dash) : clean).replace(/-/g, '')
+  const tail = dash >= 0 ? clean.slice(dash + 1) : ''
 
-  // 2. Split into letters (max 3) and numbers (max 4)
-  const letters = clean.replace(/[0-9]/g, '').slice(0, 3)
-  const numbers = clean.replace(/[A-Z]/g, '').slice(0, 4)
-
-  // 3. Build the formatted result
-  let result = letters
-  if (letters.length === 3) {
-    result += '-'
-    if (numbers.length > 0) {
-      result += numbers
-    }
+  if (/^[A-Z]/.test(head)) {
+    const prefix = head.match(/^[A-Z]{1,3}/)[0]
+    const digits = (head.slice(prefix.length) + tail).replace(/\D/g, '').slice(0, 4)
+    return digits || dash >= 0 ? `${prefix}-${digits}` : prefix
   }
 
-  // 4. Cap at 8 chars (XXX-9999)
-  return result.slice(0, 8)
+  if (dash < 0) return head.replace(/\D/g, '').slice(0, 7)
+  const prefix = head.replace(/\D/g, '').slice(0, 3)
+  return `${prefix}-${tail.replace(/\D/g, '').slice(0, 4)}`
 }

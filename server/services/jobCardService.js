@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Inventory = require('../models/Inventory');
 const Invoice = require('../models/Invoice');
 const mongoose = require('mongoose');
+const { getVatRateForBranch } = require('./settingsLookup');
 
 class JobCardService {
   /**
@@ -19,6 +20,7 @@ class JobCardService {
       laborCharges,
       estimatedCost,
       odometerReading,
+      nextServiceMileage,
       vehicleInventory,
       warningIndicators,
       damageMarkers
@@ -36,6 +38,8 @@ class JobCardService {
       error.statusCode = 400;
       throw error;
     }
+
+    const numericNextService = JobCardService.parseNextServiceMileage(nextServiceMileage, numericOdometer);
 
     // 1. Normalize registration number and locate customer profile
     const normalizedRegNo = vehicleRegNo.toUpperCase().trim();
@@ -67,6 +71,7 @@ class JobCardService {
       laborCharges: laborCharges || [],
       estimatedCost: estimatedCost || 0,
       odometerReading: numericOdometer,
+      nextServiceMileage: numericNextService,
       vehicleInventory: vehicleInventory || {},
       warningIndicators: warningIndicators || '',
       damageMarkers: damageMarkers || []
@@ -342,16 +347,43 @@ class JobCardService {
     // Surface invoice existence so the client can block duplicate invoice creation
     // up front (the server still rejects duplicates independently — see BillingService).
     const existingInvoice = await Invoice.findOne({ jobCardId: jobCard._id, isDeleted: false })
-      .select('invoiceNumber')
+      .select('invoiceNumber taxRate')
       .lean();
+
+    // VAT for the cost summary: the invoice's frozen rate once invoiced,
+    // otherwise the branch's current configured rate.
+    const vatRatePercentage = existingInvoice
+      ? existingInvoice.taxRate
+      : await getVatRateForBranch(jobCard.branchId);
 
     return {
       ...jobCard,
       customerName: customer ? `${customer.firstName} ${customer.lastName}` : 'Customer',
       assignedTechnician: jobCard.assignedTechnicianId ? { name: jobCard.assignedTechnicianId.name } : null,
       hasInvoice: !!existingInvoice,
-      invoiceNumber: existingInvoice?.invoiceNumber || null
+      invoiceNumber: existingInvoice?.invoiceNumber || null,
+      vatRatePercentage
     };
+  }
+
+  /**
+   * Validates an optional next-service mileage. Blank means "not set" (null);
+   * otherwise it must be a whole number of km above the intake odometer.
+   */
+  static parseNextServiceMileage(value, odometerReading) {
+    if (value === undefined || value === null || value === '') return null;
+    const km = Number(value);
+    if (!Number.isInteger(km) || km < 0) {
+      const error = new Error('Next service mileage must be a whole number of km.');
+      error.statusCode = 400;
+      throw error;
+    }
+    if (Number.isFinite(odometerReading) && km <= odometerReading) {
+      const error = new Error(`Next service mileage (${km} km) must be higher than the odometer reading (${odometerReading} km).`);
+      error.statusCode = 400;
+      throw error;
+    }
+    return km;
   }
 
   /**
@@ -361,6 +393,12 @@ class JobCardService {
     const query = mongoose.Types.ObjectId.isValid(idOrNumber)
       ? { _id: idOrNumber }
       : { jobCardNumber: idOrNumber };
+
+    if (Object.prototype.hasOwnProperty.call(updateData, 'nextServiceMileage')) {
+      const current = await JobCard.findOne({ ...query, ...branchFilter, isDeleted: false }).select('odometerReading').lean();
+      const odometer = updateData.odometerReading !== undefined ? Number(updateData.odometerReading) : current?.odometerReading;
+      updateData = { ...updateData, nextServiceMileage: JobCardService.parseNextServiceMileage(updateData.nextServiceMileage, odometer) };
+    }
 
     const jobCard = await JobCard.findOneAndUpdate(
       { ...query, ...branchFilter, isDeleted: false },
