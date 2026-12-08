@@ -41,10 +41,22 @@ const vehicleInventorySchema = new mongoose.Schema({
 // One marked point of pre-existing damage on the intake diagram. Coordinates
 // are percentages (0-100) of the diagram view's own bounding box, not pixels
 // — keeps markers correctly positioned regardless of screen size.
+// view '3d' markers come from the rotatable 3D damage map: x/y/z is the point
+// on the car's surface in car-local metres (+x front, +y up, +z right) and
+// nx/ny/nz the surface normal there; zone is the human-readable panel name.
+// The 2D views (side/top/front/rear) are kept so older job cards still load.
+const is3dMarker = function () { return this.view === '3d'; };
 const damageMarkerSchema = new mongoose.Schema({
-  view: { type: String, enum: ['side', 'top', 'front', 'rear'], required: true },
-  xPct: { type: Number, required: true, min: 0, max: 100 },
-  yPct: { type: Number, required: true, min: 0, max: 100 },
+  view: { type: String, enum: ['side', 'top', 'front', 'rear', '3d'], required: true },
+  xPct: { type: Number, required: function () { return this.view !== '3d'; }, min: 0, max: 100 },
+  yPct: { type: Number, required: function () { return this.view !== '3d'; }, min: 0, max: 100 },
+  x: { type: Number, required: is3dMarker, min: -5, max: 5 },
+  y: { type: Number, required: is3dMarker, min: -5, max: 5 },
+  z: { type: Number, required: is3dMarker, min: -5, max: 5 },
+  nx: { type: Number, min: -1, max: 1, default: 0 },
+  ny: { type: Number, min: -1, max: 1, default: 1 },
+  nz: { type: Number, min: -1, max: 1, default: 0 },
+  zone: { type: String, trim: true, maxlength: 80, default: '' },
   note: { type: String, trim: true, default: '' }
 });
 

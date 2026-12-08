@@ -7,7 +7,7 @@ import {
 import TextInput from '../components/TextInput'
 import SelectBox from '../components/SelectBox'
 import TextArea from '../components/TextArea'
-import CarDamageDiagram from '../components/CarDamageDiagram'
+import CarDamageMap from '../components/CarDamageMap'
 import { useToast } from '../context/ToastContext'
 import { createJobCard } from '../services/jobCardsService'
 import { lookupVehicle } from '../services/vehiclesService'
@@ -428,7 +428,7 @@ const StepVehicle = ({
         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 pb-1.5 border-b border-slate-100">
           Vehicle Condition — Mark Any Existing Damage
         </p>
-        <CarDamageDiagram value={data.damageMarkers} onChange={setDamageMarkers} />
+        <CarDamageMap value={data.damageMarkers} onChange={setDamageMarkers} />
       </div>
     </div>
   )
