@@ -26,6 +26,8 @@ const invoiceSchema = new mongoose.Schema({
   jobCardNumber: { type: String },
   vehicleRegNo:  { type: String },
   serviceType:   { type: String },
+  odometerReading:    { type: Number, default: null }, // km at intake
+  nextServiceMileage: { type: Number, default: null }, // km the next service is due at
   checklistSnapshot: [{
     task:   { type: String, required: true },
     isDone: { type: Boolean, default: false }

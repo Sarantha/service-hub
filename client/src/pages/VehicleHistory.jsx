@@ -69,7 +69,7 @@ export const VehicleHistory = () => {
       <form onSubmit={handleSearch} className="bg-white border border-slate-100 rounded-lg p-4 flex items-end gap-3">
         <div className="flex-1 max-w-xs">
           <TextInput
-            label="Vehicle Registration Number" id="vh-regno" placeholder="e.g. ABC-1234"
+            label="Vehicle Registration Number" id="vh-regno" placeholder="e.g. ABC-1234 or KC-4127"
             value={regNo} onChange={(e) => setRegNo(e.target.value)} required
           />
         </div>

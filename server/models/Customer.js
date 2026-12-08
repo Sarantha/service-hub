@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE } = require('../utils/vehicleReg');
 
 const vehicleSchema = new mongoose.Schema({
   regNo: {
@@ -11,7 +12,7 @@ const vehicleSchema = new mongoose.Schema({
                    // collide on that null and fail to save.
     uppercase: true,
     trim: true,
-    match: [/^[A-Z]{3}-\d{4}$/, 'Vehicle Registration Number must follow the strict format: CBS-8154']
+    match: [VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE]
   }, // e.g., 'CBB-2341'
   vin: { 
     type: String, 

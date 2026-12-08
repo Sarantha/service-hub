@@ -6,6 +6,7 @@ import SelectBox from '../components/SelectBox'
 import Badge from '../components/Badge'
 import { useToast } from '../context/ToastContext'
 import { getCustomers, createCustomer, updateCustomer, addVehicle, transferVehicleOwnership } from '../services/customersService'
+import { formatRegNo } from '../utils/inputFormatters'
 
 const FILTER_OPTIONS = [
   { value: 'all',      label: 'All customers' },
@@ -27,18 +28,7 @@ const AddCustomerModal = ({ isOpen, onClose, onSave }) => {
     if (key === 'phone') {
       val = val.replace(/\D/g, '').slice(0, 10)
     } else if (key === 'vehicleReg') {
-      const rawValue = val.toUpperCase()
-      const alphanumericClean = rawValue.replace(/[^A-Z0-9]/g, '')
-      const letters = alphanumericClean.replace(/[0-9]/g, '').slice(0, 3)
-      const numbers = alphanumericClean.replace(/[A-Z]/g, '').slice(0, 4)
-      let formattedResult = letters
-      if (letters.length === 3) {
-        formattedResult += '-'
-        if (numbers.length > 0) {
-          formattedResult += numbers
-        }
-      }
-      val = formattedResult
+      val = formatRegNo(val)
     }
     setForm((f) => ({ ...f, [key]: val }))
   }
@@ -86,7 +76,7 @@ const AddCustomerModal = ({ isOpen, onClose, onSave }) => {
             Primary Vehicle
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <TextInput label="Registration No." id="cust-vreg"   placeholder="e.g. CBS-8154"    value={form.vehicleReg}      onChange={set('vehicleReg')} required />
+            <TextInput label="Registration No." id="cust-vreg"   placeholder="e.g. CBS-8154 or KC-4127"    value={form.vehicleReg}      onChange={set('vehicleReg')} required />
             <TextInput label="Vehicle Make"     id="cust-vmake"  placeholder="e.g. Toyota"      value={form.vehicleMake}     onChange={set('vehicleMake')} required />
             <TextInput label="Vehicle Model"    id="cust-vmodel" placeholder="e.g. Aqua"        value={form.vehicleModel}    onChange={set('vehicleModel')} required />
             <TextInput label="Year"             id="cust-vyear"  placeholder="e.g. 2019"        value={form.vehicleYear}     onChange={set('vehicleYear')} required />
@@ -106,16 +96,7 @@ const AddVehicleModal = ({ isOpen, onClose, onAdd }) => {
   const set = (key) => (e) => {
     let val = e.target.value
     if (key === 'regNo') {
-      const rawValue = val.toUpperCase()
-      const alphanumericClean = rawValue.replace(/[^A-Z0-9]/g, '')
-      const letters = alphanumericClean.replace(/[0-9]/g, '').slice(0, 3)
-      const numbers = alphanumericClean.replace(/[A-Z]/g, '').slice(0, 4)
-      let formattedResult = letters
-      if (letters.length === 3) {
-        formattedResult += '-'
-        if (numbers.length > 0) formattedResult += numbers
-      }
-      val = formattedResult
+      val = formatRegNo(val)
     }
     setForm((f) => ({ ...f, [key]: val }))
   }
@@ -148,7 +129,7 @@ const AddVehicleModal = ({ isOpen, onClose, onAdd }) => {
       }
     >
       <form id="add-vehicle-form" onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <TextInput label="Registration No." id="avm-reg"   placeholder="e.g. CBS-8154" value={form.regNo}   onChange={set('regNo')}   required />
+        <TextInput label="Registration No." id="avm-reg"   placeholder="e.g. CBS-8154 or KC-4127" value={form.regNo}   onChange={set('regNo')}   required />
         <TextInput label="Make"             id="avm-make"  placeholder="e.g. Toyota"   value={form.make}    onChange={set('make')}    required />
         <TextInput label="Model"            id="avm-model" placeholder="e.g. Aqua"     value={form.model}   onChange={set('model')}   required />
         <TextInput label="Year"             id="avm-year"  placeholder="e.g. 2019"     value={form.year}    onChange={set('year')}    required />
@@ -326,18 +307,7 @@ const CustomerDetailsModal = ({ isOpen, onClose, customer, onSaved }) => {
   const setVehicleField = (idx, key) => (e) => {
     let val = e.target.value
     if (key === 'regNo') {
-      const rawValue = val.toUpperCase()
-      const alphanumericClean = rawValue.replace(/[^A-Z0-9]/g, '')
-      const letters = alphanumericClean.replace(/[0-9]/g, '').slice(0, 3)
-      const numbers = alphanumericClean.replace(/[A-Z]/g, '').slice(0, 4)
-      let formattedResult = letters
-      if (letters.length === 3) {
-        formattedResult += '-'
-        if (numbers.length > 0) {
-          formattedResult += numbers
-        }
-      }
-      val = formattedResult
+      val = formatRegNo(val)
     }
     setForm(f => ({
       ...f,
@@ -525,7 +495,7 @@ const CustomerDetailsModal = ({ isOpen, onClose, customer, onSaved }) => {
                     <TextInput
                       label="Reg No."
                       id={`cedit-v${idx}-reg`}
-                      placeholder="e.g. CBS-8154"
+                      placeholder="e.g. CBS-8154 or KC-4127"
                       value={v.regNo || ''}
                       onChange={setVehicleField(idx, 'regNo')}
                       required

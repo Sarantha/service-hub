@@ -2,15 +2,17 @@ const Invoice = require('../models/Invoice');
 const JobCard = require('../models/JobCard');
 const Customer = require('../models/Customer');
 const mongoose = require('mongoose');
+const { getVatRateForBranch } = require('./settingsLookup');
 
 class BillingService {
   /**
    * Generates an invoice from a completed Job Card.
    * - Computes subtotal from partsAllocated + laborCharges (server-side, Guardrail #2)
-   * - Applies VAT from the taxRate parameter (default 18%)
+   * - Applies VAT from the taxRate parameter, or — when none is given — the
+   *   branch's configured VAT rate from Settings (0% is a valid rate)
    * - Creates an immutable Invoice document
    */
-  static async generateInvoice(jobCardId, taxRate = 18, branchFilter = {}) {
+  static async generateInvoice(jobCardId, taxRate, branchFilter = {}) {
     if (!mongoose.Types.ObjectId.isValid(jobCardId)) {
       const error = new Error('Invalid Job Card ID format.');
       error.statusCode = 400;
@@ -44,7 +46,20 @@ class BillingService {
       throw error;
     }
 
-    // 4. Compile line items — all math done server-side (Guardrail #2)
+    // 4. Resolve the VAT rate. An explicit rate from the caller wins; otherwise
+    //    use Settings. Checked against null/undefined, not falsiness, so 0 works.
+    if (taxRate === undefined || taxRate === null || taxRate === '') {
+      taxRate = await getVatRateForBranch(jobCard.branchId);
+    } else {
+      taxRate = Number(taxRate);
+      if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+        const error = new Error('taxRate must be a number between 0 and 100.');
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+
+    // 5. Compile line items — all math done server-side (Guardrail #2)
     const partsLines = jobCard.partsAllocated.map(part => ({
       partName:              part.partName,
       quantity:              part.quantity,
@@ -63,7 +78,7 @@ class BillingService {
     const taxAmount  = parseFloat(((subtotal * taxRate) / 100).toFixed(2));
     const totalAmount = parseFloat((subtotal + taxAmount).toFixed(2));
 
-    // 5. Create the Invoice document — snapshot Job Card context so the invoice
+    // 6. Create the Invoice document — snapshot Job Card context so the invoice
     //    stays a complete, standalone record even if the Job Card changes later.
     const invoice = await Invoice.create({
       branchId:    jobCard.branchId,
@@ -72,6 +87,8 @@ class BillingService {
       jobCardNumber: jobCard.jobCardNumber,
       vehicleRegNo:  jobCard.vehicleRegNo,
       serviceType:   jobCard.serviceType,
+      odometerReading:    jobCard.odometerReading ?? null,
+      nextServiceMileage: jobCard.nextServiceMileage ?? null,
       checklistSnapshot: jobCard.checklist.map(t => ({ task: t.task, isDone: t.isDone })),
       lineItems: {
         parts: partsLines,
@@ -233,7 +250,7 @@ class BillingService {
       : { invoiceNumber: invoiceNumberOrId };
 
     const invoice = await Invoice.findOne({ ...query, ...branchFilter, isDeleted: false })
-      .populate('jobCardId', 'jobCardNumber vehicleRegNo status')
+      .populate('jobCardId', 'jobCardNumber vehicleRegNo status odometerReading nextServiceMileage')
       .lean();
 
     if (!invoice) {
@@ -241,6 +258,10 @@ class BillingService {
       error.statusCode = 404;
       throw error;
     }
+
+    // Invoices generated before mileage was snapshotted fall back to the job card.
+    invoice.odometerReading ??= invoice.jobCardId?.odometerReading ?? null;
+    invoice.nextServiceMileage ??= invoice.jobCardId?.nextServiceMileage ?? null;
 
     const [enriched] = await this._withCustomerNames([invoice]);
     return enriched;
