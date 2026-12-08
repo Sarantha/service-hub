@@ -28,8 +28,14 @@ const CHECKLIST_TEMPLATES = {
   'AC Service': ['A/C, Cabin Filter'],
   'Engine Diagnostics': ['Engine Tune-up'],
   'Tyre Change': ['Tire Rotation'],
+  'Body Wash': ['Body Wash'],
   Other: [],
 }
+
+// Wash-only visits still get a job card, but aren't a mechanical service:
+// odometer is optional and there is no next-service mileage.
+const BODY_WASH = 'Body Wash'
+const SERVICE_TYPES = ['Full Service', 'Oil Change', 'Brake Service', 'AC Service', 'Engine Diagnostics', 'Tyre Change', BODY_WASH, 'Other']
 
 // ── Full task catalog — grouped, matching the paper Job Card's "Description"
 // checklist column. The advisor picks whichever apply for this visit;
@@ -41,6 +47,7 @@ const TASK_CATALOG = {
   'Fluids & Consumables': ['Coolant', 'Windscreen Washer', 'Battery Water', 'Wiper Blades'],
   'Service & Lights': ['Brake Service', 'Engine Tune-up', 'Interior Light Bulbs', 'Head Lights', 'Signal Lights', 'Reverse Lights', 'Brake Lights', 'Parking Lights'],
   'Other': ['Tire Rotation', 'T-Belt'],
+  'Wash & Detailing': ['Body Wash', 'Underbody Wash', 'Engine Bay Wash', 'Interior Vacuum', 'Tyre Dressing', 'Wax / Polish'],
 }
 
 // ── Vehicle Inventory — loose items physically in the car at intake, matching
@@ -89,8 +96,9 @@ const StepIndicator = ({ current }) => (
 // ── Step 1: Vehicle Intake with Auto-Lookup ────────────────────────────────────
 const StepVehicle = ({
   data, set, isHydrated, onRegNoSearch, onRegNoClear, suggestions, lookupLoading, lookupError, onSuggestionSelect,
-  toggleInventoryItem, setCarpetCount, setInventoryOthers, setWarningIndicators, setDamageMarkers,
+  toggleInventoryItem, setCarpetCount, setInventoryOthers, setWarningIndicators, setDamageMarkers, setServiceType,
 }) => {
+  const isBodyWash = data.serviceType === BODY_WASH
   const [regInput, setRegInput] = useState(data.regNo || '')
   const [showDropdown, setShowDropdown] = useState(false)
   const debounceRef = useRef(null)
@@ -320,23 +328,41 @@ const StepVehicle = ({
           </div>
         </div>
 
+        {/* Body wash only — wash visits skip the odometer requirement and next-service mileage */}
+        <label htmlFor="jn-body-wash" className="mt-4 flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-slate-200 cursor-pointer select-none hover:border-slate-300">
+          <input
+            id="jn-body-wash"
+            type="checkbox"
+            checked={isBodyWash}
+            onChange={(e) => setServiceType(e.target.checked ? BODY_WASH : 'Full Service')}
+            className="w-3.5 h-3.5 mt-0.5 rounded border-slate-300 text-brandBlue focus:ring-brandPale cursor-pointer"
+          />
+          <span>
+            <span className="block text-[12px] font-semibold text-slate-700">Body wash only</span>
+            <span className="block text-[11px] text-slate-400">No mechanical work. Odometer reading is optional and no next service is recorded.</span>
+          </span>
+        </label>
+
         {/* Odometer — always editable, highlighted with blue left-border */}
         <div className="mt-4 border-l-4 border-brandBlue pl-4 bg-brandPale/30 py-2 pr-2 rounded-r-lg">
           <TextInput
-            label="Current Odometer (km) 🟢 Editable"
+            label={isBodyWash ? 'Current Odometer (km) (optional)' : 'Current Odometer (km) 🟢 Editable'}
             id="jn-odo"
             type="number"
             placeholder="Enter current mileage reading…"
             value={data.odometer}
             onChange={set('odometer')}
-            required
+            required={!isBodyWash}
           />
           <p className="text-[10px] text-brandBlue mt-1 font-medium">
-            Enter the current odometer reading at vehicle intake. This is the only field requiring manual entry.
+            {isBodyWash
+              ? 'Optional for a body wash.'
+              : 'Enter the current odometer reading at vehicle intake. This is the only field requiring manual entry.'}
           </p>
         </div>
 
         {/* Next service mileage — printed on the invoice; optional, can be set later from the job card */}
+        {!isBodyWash && (
         <div className="mt-4">
           <TextInput
             label="Next Service Mileage (km)"
@@ -350,6 +376,7 @@ const StepVehicle = ({
             error={data.nextServiceMileage !== '' && Number(data.odometer) > 0 && Number(data.nextServiceMileage) <= Number(data.odometer) ? 'Must be higher than the current odometer reading.' : undefined}
           />
         </div>
+        )}
       </div>
 
       {/* Vehicle Inventory — loose items handed over with the vehicle */}
@@ -408,7 +435,7 @@ const StepVehicle = ({
 }
 
 // ── Step 2: Issue Details + Photo Upload ──────────────────────────────────────
-const StepIssues = ({ data, set, photos, setPhotos, toggleTask }) => {
+const StepIssues = ({ data, set, setServiceType, photos, setPhotos, toggleTask }) => {
   const fileRef = useRef(null)
 
   const handleFiles = (e) => {
@@ -433,8 +460,8 @@ const StepIssues = ({ data, set, photos, setPhotos, toggleTask }) => {
             rows={3}
           />
         </div>
-        <SelectBox label="Service Type" id="jn-service" value={data.serviceType} onChange={set('serviceType')}
-          options={['Full Service', 'Oil Change', 'Brake Service', 'AC Service', 'Engine Diagnostics', 'Tyre Change', 'Other']} />
+        <SelectBox label="Service Type" id="jn-service" value={data.serviceType} onChange={(e) => setServiceType(e.target.value)}
+          options={SERVICE_TYPES} />
         <SelectBox label="Priority" id="jn-priority" value={data.priority} onChange={set('priority')}
           options={['Normal', 'Urgent']} />
       </div>
@@ -625,12 +652,23 @@ export const JobCardNew = () => {
     }))
   }
 
+  // Changing the service type re-applies that type's default checklist. Body
+  // wash also clears next-service mileage, which doesn't apply to a wash.
+  const setServiceType = (serviceType) => {
+    setForm((f) => ({
+      ...f,
+      serviceType,
+      selectedTasks: [...(CHECKLIST_TEMPLATES[serviceType] || [])],
+      ...(serviceType === BODY_WASH ? { nextServiceMileage: '' } : {}),
+    }))
+  }
+
   const toggleInventoryItem = (key) => {
     setForm((f) => ({ ...f, vehicleInventory: { ...f.vehicleInventory, [key]: !f.vehicleInventory[key] } }))
   }
 
   const setCarpetCount = (raw) => {
-    const digits = String(raw).replace(/D/g, '').slice(0, 2)
+    const digits = String(raw).replace(/\D/g, '').slice(0, 2)
     setForm((f) => ({ ...f, vehicleInventory: { ...f.vehicleInventory, carpetCount: digits === '' ? null : Number(digits) } }))
   }
 
@@ -703,7 +741,10 @@ export const JobCardNew = () => {
   }, [])
 
   const canNext = () => {
-    if (step === 0) return form.regNo.trim() && form.customerName.trim() && form.odometer.toString().trim()
+    if (step === 0) {
+      const odometerOk = form.serviceType === BODY_WASH || form.odometer.toString().trim()
+      return form.regNo.trim() && form.customerName.trim() && odometerOk
+    }
     return true
   }
 
@@ -716,8 +757,8 @@ export const JobCardNew = () => {
       currentStage: 1,
       serviceType: form.serviceType,
       customerReportedIssues: form.issues || '',
-      odometerReading: Number(form.odometer),
-      nextServiceMileage: form.nextServiceMileage === '' ? null : Number(form.nextServiceMileage),
+      odometerReading: form.odometer.toString().trim() === '' ? null : Number(form.odometer),
+      nextServiceMileage: form.serviceType === BODY_WASH || form.nextServiceMileage === '' ? null : Number(form.nextServiceMileage),
       checklist: form.selectedTasks.map((task) => ({ task, isDone: false })),
       vehicleInventory: form.vehicleInventory,
       warningIndicators: form.warningIndicators,
@@ -766,8 +807,9 @@ export const JobCardNew = () => {
       setInventoryOthers={setInventoryOthers}
       setWarningIndicators={setWarningIndicators}
       setDamageMarkers={setDamageMarkers}
+      setServiceType={setServiceType}
     />,
-    <StepIssues key="i" data={form} set={set} photos={photos} setPhotos={setPhotos} toggleTask={toggleTask} />,
+    <StepIssues key="i" data={form} set={set} setServiceType={setServiceType} photos={photos} setPhotos={setPhotos} toggleTask={toggleTask} />,
     <StepEstimate key="e" />,
     <StepAssign key="a" data={form} set={set} />,
   ]

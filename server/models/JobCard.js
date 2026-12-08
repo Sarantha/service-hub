@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { BODY_WASH } = require('../utils/serviceTypes');
 const { VEHICLE_REG_REGEX, VEHICLE_REG_MESSAGE } = require('../utils/vehicleReg');
 
 const checklistSchema = new mongoose.Schema({
@@ -101,8 +102,10 @@ const jobCardSchema = new mongoose.Schema({
   },
   odometerReading: {
     type: Number,
-    required: true,
-    min: 0
+    // A body wash isn't a mechanical service, so the reading is optional there.
+    required: function () { return this.serviceType !== BODY_WASH; },
+    min: 0,
+    default: null
   }, // Mileage entered at intake — frozen per service record for the vehicle's history timeline
   nextServiceMileage: {
     type: Number,

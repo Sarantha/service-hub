@@ -73,9 +73,9 @@ const customerSchema = new mongoose.Schema({
   },
   nicPassport: {
     type: String,
-    required: true,
-    trim: true
-  },
+    trim: true,
+    default: ''
+  }, // Optional — not every customer provides one
   outstandingBalance: { 
     type: Number, 
     required: true, 
