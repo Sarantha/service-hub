@@ -13,6 +13,7 @@ import {
   IconUserCircle,
   IconSettings,
   IconX,
+  IconUserCog,
 } from '@tabler/icons-react'
 
 export const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
@@ -28,6 +29,7 @@ export const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
       label: 'Operations',
       items: [
         { label: 'Job Cards', path: '/jobcards', icon: IconFileDescription, allowedRoles: ['Super Admin', 'Service Advisor', 'Technician'] },
+        { label: 'Technicians', path: '/technicians', icon: IconUserCog, allowedRoles: ['Super Admin', 'Service Advisor'] },
         { label: 'Appointments', path: '/appointments', icon: IconCalendar, allowedRoles: ['Super Admin', 'Service Advisor'] },
         { label: 'Customers & Vehicles', path: '/customers', icon: IconUsers, allowedRoles: ['Super Admin', 'Service Advisor', 'Technician'] },
       ],

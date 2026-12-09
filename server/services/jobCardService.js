@@ -24,7 +24,8 @@ class JobCardService {
       nextServiceMileage,
       vehicleInventory,
       warningIndicators,
-      damageMarkers
+      damageMarkers,
+      assignedTechnicianId
     } = intakeData;
 
     if (!vehicleRegNo) {
@@ -46,6 +47,12 @@ class JobCardService {
     const numericNextService = isBodyWash
       ? null
       : JobCardService.parseNextServiceMileage(nextServiceMileage, numericOdometer);
+
+    // Optional technician picked on the wizard's last step — validated
+    // before anything is written so a bad pick can't leave a half-made card.
+    const technician = assignedTechnicianId
+      ? await JobCardService.resolveTechnician(assignedTechnicianId, branchId)
+      : null;
 
     // 1. Normalize registration number and locate customer profile
     const normalizedRegNo = vehicleRegNo.toUpperCase().trim();
@@ -80,7 +87,15 @@ class JobCardService {
       nextServiceMileage: numericNextService,
       vehicleInventory: vehicleInventory || {},
       warningIndicators: warningIndicators || '',
-      damageMarkers: damageMarkers || []
+      damageMarkers: damageMarkers || [],
+      // Assigning at intake means work starts straight away — the same
+      // Open → In Progress transition as assigning later from the job card.
+      ...(technician ? {
+        assignedTechnicianId: technician._id,
+        currentStage: 2,
+        status: 'In Progress',
+        inProgressAt: new Date()
+      } : {})
     });
 
     // 3. Keep the vehicle's "current" odometer in sync — only move it
@@ -95,22 +110,17 @@ class JobCardService {
   }
 
   /**
-   * Assigns a technician to a Job Card and transitions stage to 2.
+   * Loads a technician and checks they can take work at the given branch:
+   * an active (not suspended, not deleted) Technician account belonging to
+   * the same branch as the job card.
    */
-  static async assignTechnicianToBay(jobCardIdOrNumber, technicianId, branchFilter = {}) {
-    const query = mongoose.Types.ObjectId.isValid(jobCardIdOrNumber)
-      ? { _id: jobCardIdOrNumber }
-      : { jobCardNumber: jobCardIdOrNumber };
-
-    // 1. Fetch Job Card
-    const jobCard = await JobCard.findOne({ ...query, ...branchFilter, isDeleted: false });
-    if (!jobCard) {
-      const error = new Error('Job Card profile not found.');
-      error.statusCode = 404;
+  static async resolveTechnician(technicianId, branchId) {
+    if (!mongoose.Types.ObjectId.isValid(technicianId)) {
+      const error = new Error('Invalid technician selection.');
+      error.statusCode = 400;
       throw error;
     }
 
-    // 2. Find and validate technician
     const technician = await User.findOne({ _id: technicianId, isDeleted: false });
     if (!technician) {
       const error = new Error('Target technician profile not found.');
@@ -129,6 +139,42 @@ class JobCardService {
       error.statusCode = 400;
       throw error;
     }
+
+    if (branchId && String(technician.branchId) !== String(branchId)) {
+      const error = new Error('This technician works at a different branch.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    return technician;
+  }
+
+  /**
+   * Assigns (or reassigns) a technician to a Job Card. An Open card moves to
+   * In Progress. Passing no technicianId removes the assignment and leaves
+   * the stage as it is.
+   */
+  static async assignTechnicianToBay(jobCardIdOrNumber, technicianId, branchFilter = {}) {
+    const query = mongoose.Types.ObjectId.isValid(jobCardIdOrNumber)
+      ? { _id: jobCardIdOrNumber }
+      : { jobCardNumber: jobCardIdOrNumber };
+
+    // 1. Fetch Job Card
+    const jobCard = await JobCard.findOne({ ...query, ...branchFilter, isDeleted: false });
+    if (!jobCard) {
+      const error = new Error('Job Card profile not found.');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (!technicianId) {
+      jobCard.assignedTechnicianId = null;
+      await jobCard.save();
+      return jobCard;
+    }
+
+    // 2. Find and validate technician (same branch as the job card)
+    const technician = await JobCardService.resolveTechnician(technicianId, jobCard.branchId);
 
     // 3. Assign technician and transition stage/status if at stage 1
     jobCard.assignedTechnicianId = technician._id;

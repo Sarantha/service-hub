@@ -2,13 +2,16 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   IconArrowLeft, IconSend, IconReceipt,
-  IconCheck, IconPlus, IconX,
+  IconCheck, IconPlus, IconX, IconUserPlus,
 } from '@tabler/icons-react'
 import Modal from '../components/Modal'
 import TextInput from '../components/TextInput'
 import SelectBox from '../components/SelectBox'
 import Badge from '../components/Badge'
 import CarDamageMap from '../components/CarDamageMap'
+import TechnicianPicker from '../components/TechnicianPicker'
+import { useTechnicians } from '../hooks/useTechnicians'
+import { assignTechnician } from '../services/techniciansService'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
 import { getJobCard, updateJobCard, setJobCardStatus, updateChecklist, addLineItem, addLaborCharge, removeLineItem } from '../services/jobCardsService'
@@ -208,6 +211,52 @@ const AddTaskModal = ({ isOpen, onClose, onAdd }) => {
   )
 }
 
+// ── Assign Technician Modal ───────────────────────────────────────────────────
+const AssignTechnicianModal = ({ isOpen, onClose, currentId, onSave, saving, techState, showBranch }) => {
+  const [selected, setSelected] = useState(currentId || '')
+  const [prevOpen, setPrevOpen] = useState(isOpen)
+  // Reset the pick to the current assignee each time the dialog opens.
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen)
+    if (isOpen) setSelected(currentId || '')
+  }
+  const unchanged = (selected || '') === (currentId || '')
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Assign Technician"
+      footer={
+        <>
+          <button className="btn-secondary" onClick={onClose} id="at-cancel-btn">Cancel</button>
+          <button
+            className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => onSave(selected)}
+            disabled={saving || unchanged}
+            id="at-save-btn"
+          >
+            {saving ? 'Saving…' : selected ? 'Assign' : 'Unassign'}
+          </button>
+        </>
+      }
+    >
+      <p className="text-[12px] text-slate-500 mb-3">
+        Assigning an Open job moves it to In Progress. Jobs completed are credited to the assigned technician.
+      </p>
+      <TechnicianPicker
+        technicians={techState.technicians}
+        loading={techState.loading}
+        error={techState.error}
+        onRetry={techState.reload}
+        value={selected}
+        onChange={setSelected}
+        showBranch={showBranch}
+        idPrefix="at-tech"
+      />
+    </Modal>
+  )
+}
+
 // ── Main Job Card Detail ──────────────────────────────────────────────────────
 export const JobCardDetails = () => {
   const { id } = useParams()
@@ -226,6 +275,12 @@ export const JobCardDetails = () => {
   const [editingNextService, setEditingNextService] = useState(false)
   const [nextServiceInput, setNextServiceInput] = useState('')
   const [savingNextService, setSavingNextService] = useState(false)
+  const [technician, setTechnician] = useState(null)
+  const [jobBranchId, setJobBranchId] = useState(null)
+  const [showAssign, setShowAssign] = useState(false)
+  const [assigning, setAssigning] = useState(false)
+  const canAssign = user?.role === 'Super Admin' || user?.role === 'Service Advisor'
+  const techState = useTechnicians({ enabled: canAssign && showAssign })
 
   useEffect(() => {
     const fetchJobData = async () => {
@@ -283,7 +338,6 @@ export const JobCardDetails = () => {
               Odometer: Number.isFinite(j.odometerReading) ? `${j.odometerReading.toLocaleString()} km` : '—',
               Issues: j.customerReportedIssues || 'No complaints logged',
               Advisor: `${j.serviceAdvisorId.name}`,
-              Technician: j.assignedTechnician?.name || j.assignedTechnician || 'Unassigned',
             },
             tasks: mappedTasks,
             parts: [...mappedParts, ...mappedLabor],
@@ -299,6 +353,8 @@ export const JobCardDetails = () => {
           }
 
           setJobDetails(normalized)
+          setJobBranchId(j.branchId ? String(j.branchId._id || j.branchId) : null)
+          setTechnician(j.assignedTechnicianId?._id ? { id: j.assignedTechnicianId._id, name: j.assignedTechnicianId.name } : null)
           setStatus(normalized.currentStatus)
           setTasks(normalized.tasks)
           setParts(normalized.parts)
@@ -460,6 +516,23 @@ export const JobCardDetails = () => {
     }
   }
 
+  const handleAssign = async (technicianId) => {
+    setAssigning(true)
+    try {
+      const res = await assignTechnician(id, technicianId || null)
+      const updated = res.data?.data || {}
+      const picked = techState.technicians.find((t) => t._id === technicianId)
+      setTechnician(technicianId ? { id: technicianId, name: picked?.name || 'Technician' } : null)
+      if (updated.status) setStatus(updated.status)
+      setShowAssign(false)
+      toastSuccess(technicianId ? `${picked?.name || 'Technician'} assigned to this job.` : 'Technician removed from this job.', technicianId ? 'Technician Assigned' : 'Technician Unassigned')
+    } catch (err) {
+      toastError(err.message || 'Failed to assign technician.')
+    } finally {
+      setAssigning(false)
+    }
+  }
+
   const handleStatusChange = async (newStatus) => {
     try {
       await setJobCardStatus(id, newStatus)
@@ -549,6 +622,22 @@ export const JobCardDetails = () => {
                   <span className="text-[12px] text-slate-800">{value}</span>
                 </div>
               ))}
+              <div className="flex gap-2 items-center">
+                <span className="text-[11px] text-slate-500 w-[110px] flex-shrink-0">Technician</span>
+                <span id="jd-technician" className={`text-[12px] ${technician ? 'text-slate-800 font-medium' : 'text-slate-400'}`}>
+                  {technician ? technician.name : 'Unassigned'}
+                </span>
+                {canAssign && !jobDetails.hasInvoice && (
+                  <button
+                    type="button"
+                    id="jd-assign-tech-btn"
+                    onClick={() => setShowAssign(true)}
+                    className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-brandBlue hover:underline"
+                  >
+                    <IconUserPlus size={12} /> {technician ? 'Change' : 'Assign'}
+                  </button>
+                )}
+              </div>
               {/* A body wash isn't a service, so it has no next-service mileage */}
               {!jobDetails.isBodyWash && (
               <div className="flex gap-2 items-start">
@@ -760,6 +849,20 @@ export const JobCardDetails = () => {
         onAdd={addPart}
         inventoryItems={inventoryItems || []}
       />
+
+      {/* Assign Technician Modal */}
+      {canAssign && (
+        <AssignTechnicianModal
+          isOpen={showAssign}
+          onClose={() => setShowAssign(false)}
+          currentId={technician?.id || ''}
+          onSave={handleAssign}
+          saving={assigning}
+          // Only technicians from this job card's own branch can take it.
+          techState={{ ...techState, technicians: techState.technicians.filter((t) => !jobBranchId || String(t.branch?._id) === jobBranchId) }}
+          showBranch={false}
+        />
+      )}
 
       {/* Add Checklist Task Modal */}
       <AddTaskModal

@@ -18,6 +18,7 @@ const Appointments   = lazy(() => import('./pages/Appointments'))
 const Customers      = lazy(() => import('./pages/Customers'))
 const Billing        = lazy(() => import('./pages/Billing'))
 const Reports        = lazy(() => import('./pages/Reports'))
+const Technicians    = lazy(() => import('./pages/Technicians'))
 const Inventory      = lazy(() => import('./pages/Inventory'))
 const Settings       = lazy(() => import('./pages/Settings'))
 const VehicleHistory = lazy(() => import('./pages/VehicleHistory'))
@@ -102,6 +103,7 @@ function App() {
               <Route path="/jobcards"        element={<JobCards />} />
               <Route path="/jobcards/new"    element={<JobCardNew />} />
               <Route path="/jobcards/:id"    element={<JobCardDetails />} />
+              <Route path="/technicians"     element={<RoleProtectedRoute allowedRoles={['Super Admin', 'Service Advisor']}><Technicians /></RoleProtectedRoute>} />
               <Route path="/appointments"    element={<RoleProtectedRoute allowedRoles={['Super Admin', 'Service Advisor']}><Appointments /></RoleProtectedRoute>} />
               <Route path="/customers"       element={<Customers />} />
               <Route path="/billing"         element={<RoleProtectedRoute allowedRoles={['Super Admin', 'Service Advisor']}><Billing /></RoleProtectedRoute>} />
