@@ -8,6 +8,9 @@ import TextInput from '../components/TextInput'
 import SelectBox from '../components/SelectBox'
 import TextArea from '../components/TextArea'
 import CarDamageMap from '../components/CarDamageMap'
+import TechnicianPicker from '../components/TechnicianPicker'
+import { useTechnicians } from '../hooks/useTechnicians'
+import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { createJobCard } from '../services/jobCardsService'
 import { lookupVehicle } from '../services/vehiclesService'
@@ -553,68 +556,40 @@ const StepEstimate = () => (
 )
 
 // ── Step 4: Assign Technician ─────────────────────────────────────────────────
-const TECHS = [
-  { name: 'Kasun Perera', jobs: 5, pct: 83 },
-  { name: 'Nuwan Seneviratne', jobs: 4, pct: 67 },
-  { name: 'Priya Kumari', jobs: 3, pct: 50 },
-  { name: 'Shan Fernando', jobs: 2, pct: 33 },
-]
-
-const StepAssign = ({ data, set }) => (
-  <div className="space-y-3">
-    <p className="text-[12px] text-slate-500 mb-3">Select the technician to assign this job to:</p>
-    {TECHS.map((t) => {
-      const selected = data.technician === t.name
-      return (
-        <button
-          key={t.name}
-          type="button"
-          id={`jn-tech-${t.name.split(' ')[0].toLowerCase()}`}
-          onClick={() => set('technician')({ target: { value: t.name } })}
-          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg border text-left transition-all ${selected
-            ? 'border-brandBlue bg-brandPale'
-            : 'border-slate-200 bg-white hover:border-slate-300'
-            }`}
-        >
-          <div className="flex-1">
-            <div className={`text-[13px] font-semibold ${selected ? 'text-brandBlue' : 'text-slate-800'}`}>{t.name}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">{t.jobs} active jobs</div>
-          </div>
-          <div className="w-24">
-            <div className="h-[4px] bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full ${t.pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                style={{ width: `${t.pct}%` }}
-              />
-            </div>
-            <div className="text-[10px] text-slate-400 mt-0.5 text-right">{t.pct}% load</div>
-          </div>
-          {selected && (
-            <div className="w-5 h-5 rounded-full bg-brandBlue flex items-center justify-center flex-shrink-0">
-              <IconCheck size={11} className="text-white" />
-            </div>
-          )}
-        </button>
-      )
-    })}
-    <button
-      type="button"
-      onClick={() => set('technician')({ target: { value: '' } })}
-      className={`w-full px-4 py-3 rounded-lg border text-left text-[13px] transition-all ${data.technician === ''
-        ? 'border-brandBlue bg-brandPale text-brandBlue font-semibold'
-        : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
-        }`}
-    >
-      Leave Unassigned
-    </button>
-  </div>
-)
+// Real technicians from the active branch with their live workload. Picking
+// one starts the job straight away (Open → In Progress).
+const StepAssign = ({ data, setTechnician, techState, role }) => {
+  if (!techState.allowed) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-5 text-[12px] text-slate-600">
+        A Service Advisor will assign a technician once this job card is saved.
+      </div>
+    )
+  }
+  return (
+    <div className="space-y-3">
+      <p className="text-[12px] text-slate-500">
+        Select the technician to assign this job to. Assigning moves the job to <span className="font-semibold text-slate-700">In Progress</span>.
+      </p>
+      <TechnicianPicker
+        technicians={techState.technicians}
+        loading={techState.loading}
+        error={techState.error}
+        onRetry={techState.reload}
+        value={data.technicianId}
+        onChange={setTechnician}
+        showBranch={role === 'Super Admin'}
+        idPrefix="jn-tech"
+      />
+    </div>
+  )
+}
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 const INITIAL = {
   customerName: '', phone: '', regNo: '', vin: '', make: '', year: '', fuel: 'Petrol', odometer: '', nextServiceMileage: '',
   issues: '', serviceType: 'Full Service', priority: 'Normal',
-  technician: '',
+  technicianId: '',
   selectedTasks: [...CHECKLIST_TEMPLATES['Full Service']],
   vehicleInventory: {},
   warningIndicators: '',
@@ -624,6 +599,8 @@ const INITIAL = {
 export const JobCardNew = () => {
   const navigate = useNavigate()
   const { toastSuccess, toastError } = useToast()
+  const { user } = useAuth()
+  const techState = useTechnicians()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(INITIAL)
   const [photos, setPhotos] = useState([])
@@ -765,7 +742,7 @@ export const JobCardNew = () => {
       damageMarkers: form.damageMarkers,
       partsAllocated: [],
       estimatedCost: 0,
-      technician: form.technician,
+      ...(form.technicianId ? { assignedTechnicianId: form.technicianId } : {}),
     }
 
     try {
@@ -811,7 +788,7 @@ export const JobCardNew = () => {
     />,
     <StepIssues key="i" data={form} set={set} setServiceType={setServiceType} photos={photos} setPhotos={setPhotos} toggleTask={toggleTask} />,
     <StepEstimate key="e" />,
-    <StepAssign key="a" data={form} set={set} />,
+    <StepAssign key="a" data={form} setTechnician={(technicianId) => setForm((f) => ({ ...f, technicianId }))} techState={techState} role={user?.role} />,
   ]
 
   return (

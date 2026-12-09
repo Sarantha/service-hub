@@ -37,7 +37,7 @@ exports.assignTechnician = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Technician assigned to work bay successfully.',
+      message: technicianId ? 'Technician assigned to work bay successfully.' : 'Technician unassigned.',
       data: jobCard
     });
   } catch (error) {
