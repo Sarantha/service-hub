@@ -21,6 +21,7 @@ const vehicleRoutes     = require('./routes/vehicleRoutes');
 const userRoutes        = require('./routes/userRoutes');
 const inventoryCategoryRoutes = require('./routes/inventoryCategoryRoutes');
 const branchRoutes = require('./routes/branchRoutes');
+const technicianRoutes = require('./routes/technicianRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -71,6 +72,7 @@ app.use('/api/v1/vehicles',     vehicleRoutes);
 app.use('/api/v1/users',        userRoutes);
 app.use('/api/v1/inventory-categories', inventoryCategoryRoutes);
 app.use('/api/v1/branches', branchRoutes);
+app.use('/api/v1/technicians', technicianRoutes);
 
 // Base Routes
 app.get('/', (req, res) => {
